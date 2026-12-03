@@ -17,10 +17,9 @@ test('preserves the original content apart from approved copy and section-label 
     original.querySelector('#inside').remove();
     original.querySelector('#top + div').remove();
     original.querySelector('#top').after(original.querySelector('#founder'));
-    const betaLabel = original.createElement('p');
-    betaLabel.textContent = ' Beta cohort ';
-    original.querySelector('#offers article:last-child a').before(betaLabel);
+    original.querySelector('#offers').remove();
     const rebuilt = document.querySelector('main').cloneNode(true);
+    rebuilt.querySelector('#offers').remove();
     rebuilt.querySelector('#inside').remove();
     rebuilt.querySelector('.system-intro').remove();
     const normalize = (text) => text.replace(/\s+/g, ' ').trim();
@@ -30,6 +29,32 @@ test('preserves the original content apart from approved copy and section-label 
   expect(await page.locator('main > div > section').evaluateAll(sections => sections.map(section => section.id))).toEqual([
     'top', 'founder', 'failure', 'method', 'inside', 'offers', 'faq', 'final-cta',
   ]);
+});
+
+test('presents the two paths and their approved benefits', async ({ page }) => {
+  const offers = page.locator('#offers');
+  await expect(offers.locator('h2')).toHaveText('Two paths. One goal.');
+  await expect(offers.locator('h2 + p')).toHaveText('Learn on your own with the free 10-Step System, or work directly with Jota alongside a group of dedicated learners.');
+  const cards = offers.locator('article');
+  await expect(cards.locator('h3')).toHaveText(['The 10-Step System', 'Swan Academy Black']);
+  await expect(cards.locator('h3 + p')).toHaveText([
+    'My English mastery system, organized into ten practical steps. Get it free by email and follow it at your own pace.',
+    'Master English with direct guidance, personal feedback, and a private club of 20 dedicated learners.',
+  ]);
+  await expect(cards.first().locator('li strong')).toHaveText(['The complete system', 'Step-by-step instructions', 'Yours to keep']);
+  await expect(cards.last().locator('li strong')).toHaveText(['The complete system and library', 'Weekly live walkthroughs', 'Personal feedback', '1-on-1 calls', 'The Black Club']);
+  await expect(cards.locator('li p')).toHaveText([
+    'Ten steps across five phases.',
+    'Know what to practice, how to practice, and when to move on.',
+    'Revisit the system whenever you need it.',
+    'All your steps, guides, and resources in one place.',
+    'Work through the exercises with Jota and ask questions.',
+    'Receive individual corrections and understand how to improve your English.',
+    'Discuss your progress, challenges, and questions privately with Jota.',
+    'Practice with dedicated peers through voice calls, video, and chat.',
+  ]);
+  await expect(cards.locator('h3').locator('..').locator('p:first-child')).toHaveText(['Free · Self-guided', 'Private cohort · 20 seats']);
+  await expect(offers.locator('[data-black-application]')).toHaveAccessibleDescription(/founding cohort/i);
 });
 
 test('corner treatments match the original and the layout fits the viewport', async ({ page }) => {
@@ -938,8 +963,8 @@ test('floating CTAs follow the reading sections in both scroll directions', asyn
       await expect(banner).toBeVisible({ visible });
     }
   }
-  for (const [id, visible] of [['top', false], ['founder', true], ['failure', true], ['method', true], ['inside', true], ['offers', false], ['faq', true], ['final-cta', false], ['faq', true], ['offers', false], ['inside', true], ['founder', true], ['top', false]]) {
-    await page.locator('#' + id).evaluate(el => window.scrollTo({ top: el.offsetTop, behavior: 'instant' }));
+  for (const [target, visible] of [['top', false], ['founder', true], ['failure', true], ['method', true], ['inside', true], ['offers [data-free-system]', false], ['faq', true], ['final-cta', false], ['faq', true], ['offers [data-free-system]', false], ['inside', true], ['founder', true], ['top', false]]) {
+    await page.locator('#' + target).evaluate(el => el.scrollIntoView({ block: el.matches('[data-free-system]') ? 'center' : 'start', behavior: 'instant' }));
     await expect(banner).toHaveAttribute('aria-hidden', String(!visible));
     await expect(banner).toBeVisible({ visible });
     expect(await banner.evaluate(el => el.inert)).toBe(!visible);
