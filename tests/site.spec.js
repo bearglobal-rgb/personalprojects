@@ -18,8 +18,10 @@ test('preserves the original content apart from approved copy and section-label 
     original.querySelector('#top + div').remove();
     original.querySelector('#top').after(original.querySelector('#founder'));
     original.querySelector('#offers').remove();
+    original.querySelector('#founder + section').remove();
     const rebuilt = document.querySelector('main').cloneNode(true);
     rebuilt.querySelector('#offers').remove();
+    rebuilt.querySelector('#failure').remove();
     rebuilt.querySelector('#inside').remove();
     rebuilt.querySelector('.system-intro').remove();
     const normalize = (text) => text.replace(/\s+/g, ' ').trim();
@@ -29,6 +31,24 @@ test('preserves the original content apart from approved copy and section-label 
   expect(await page.locator('main > div > section').evaluateAll(sections => sections.map(section => section.id))).toEqual([
     'top', 'founder', 'failure', 'method', 'inside', 'offers', 'faq', 'final-cta',
   ]);
+});
+
+test('compares the two approaches by topic in the failure section', async ({ page }) => {
+  const section = page.locator('#failure');
+  await expect(section.getByRole('heading', { level: 2 })).toHaveAccessibleName('You were taught English. Not how to use it.');
+  const cards = section.locator('article');
+  await expect(cards.locator('h3')).toHaveText(['Traditional approach', 'Swan Academy']);
+  for (const card of await cards.all()) {
+    await expect(card.locator('li strong')).toHaveText(['Instruction', 'Environment', 'Curriculum', 'Practice']);
+  }
+  const topics = await cards.evaluateAll(elements => elements.map(card =>
+    [...card.querySelectorAll('li strong')].map(title => title.getBoundingClientRect().top)
+  ));
+  if (page.viewportSize().width >= 768) {
+    expect(topics[0]).toEqual(topics[1]);
+  } else {
+    expect(topics[1][0]).toBeGreaterThan(topics[0][3]);
+  }
 });
 
 test('presents the two paths and their approved benefits', async ({ page }) => {
@@ -42,15 +62,15 @@ test('presents the two paths and their approved benefits', async ({ page }) => {
     'Master English with direct guidance, personal feedback, and a private club of 20 dedicated learners.',
   ]);
   await expect(cards.first().locator('li strong')).toHaveText(['The complete system', 'Step-by-step instructions', 'Yours to keep']);
-  await expect(cards.last().locator('li strong')).toHaveText(['The complete system and library', 'Weekly live walkthroughs', 'Personal feedback', '1-on-1 calls', 'The Black Club']);
+  await expect(cards.last().locator('li strong')).toHaveText(['The complete system and library', '1-on-1 calls', 'Personal feedback', 'Weekly live walkthroughs', 'The Black Club']);
   await expect(cards.locator('li p')).toHaveText([
     'Ten steps across five phases.',
     'Know what to practice, how to practice, and when to move on.',
     'Revisit the system whenever you need it.',
     'All your steps, guides, and resources in one place.',
-    'Work through the exercises with Jota and ask questions.',
-    'Receive individual corrections and understand how to improve your English.',
     'Discuss your progress, challenges, and questions privately with Jota.',
+    'Receive individual corrections and understand how to improve your English.',
+    'Work through the exercises with Jota and ask questions.',
     'Practice with dedicated peers through voice calls, video, and chat.',
   ]);
   await expect(cards.locator('h3').locator('..').locator('p:first-child')).toHaveText(['Free · Self-guided', 'Private cohort · 20 seats']);
