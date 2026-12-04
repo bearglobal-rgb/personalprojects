@@ -304,8 +304,6 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
   border-color: color-mix(in srgb, var(--color-ink) 40%, transparent);
 }
 .phase-link[aria-current="step"] { color: var(--color-ink); }
-.caret { animation: caret 1.1s step-end infinite; }
-@keyframes caret { 50% { opacity: 0; } }
 
 .signup-dialog {
   box-sizing: border-box;

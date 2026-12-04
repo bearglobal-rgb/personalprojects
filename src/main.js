@@ -168,7 +168,6 @@ const roomDots = Array.from(roomControls.querySelectorAll('[data-rooms-slide]'))
 const previousRoom = roomControls.querySelector('[data-rooms-prev]');
 const nextRoom = roomControls.querySelector('[data-rooms-next]');
 const compactRooms = window.matchMedia('(max-width: 1023px)');
-const roomPortrait = rooms.querySelector('img');
 let currentRoom = null;
 let roomFramePending = false;
 
@@ -209,9 +208,6 @@ function showRoom(index) {
 function syncRoomLayout() {
   roomControls.hidden = !compactRooms.matches;
   if (compactRooms.matches) {
-    // The portrait is shared with the Founder section. Fetch it before the first swipe.
-    roomPortrait.decoding = 'sync';
-    roomPortrait.loading = 'eager';
     rooms.tabIndex = 0;
     rooms.setAttribute('role', 'region');
     rooms.setAttribute('aria-roledescription', 'carousel');
