@@ -1,0 +1,1 @@
+import"./page-scroll-OAE9hZ_G.js";/* empty css                    */document.querySelector(`#black-application-form`).addEventListener(`submit`,e=>e.preventDefault());
