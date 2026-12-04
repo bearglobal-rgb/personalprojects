@@ -637,11 +637,11 @@ test('rooms carousel exposes every card without overflowing the mobile page', as
   await expect(session).toContainText('Private session');
   await expect(session.getByText('Jota', { exact: true })).toBeVisible();
   await expect(session.getByText('You', { exact: true })).toBeVisible();
-  await expect(cards.first().locator('h3 + p')).toHaveText("Sit down privately with Jota. Bring your doubts, discuss what's holding you back, and figure out how to move forward.");
+  await expect(cards.first().locator('h3 + p')).toHaveText("Talk privately with Jota. Ask questions, discuss what's holding you back, and figure out how to move forward.");
   await expect(dots.first()).toHaveAttribute('aria-label', 'Show 1-on-1 Calls');
   await expect(dots.nth(1)).toHaveAttribute('aria-label', 'Show Personal Feedback');
   await expect(dots.nth(2)).toHaveAttribute('aria-label', 'Show Live Walkthroughs');
-  await expect(cards.nth(2).getByText('All sessions', { exact: true }).locator('svg')).toBeVisible();
+  await expect(cards.nth(2).getByText('Sessions', { exact: true }).locator('svg')).toBeVisible();
   await expect(cards.nth(2).getByText('Mar 12, 7:00 PM (UTC+0)', { exact: true })).toBeVisible();
   const progress = cards.last().getByRole('progressbar');
   await expect(progress).toHaveAttribute('aria-valuenow', '60');
