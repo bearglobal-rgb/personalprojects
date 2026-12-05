@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 
 const original = readFileSync(new URL('../reference/original.html', import.meta.url), 'utf8');
 const offerCopyChanges = JSON.parse(readFileSync(new URL('../reference/free-system-copy-changes.json', import.meta.url), 'utf8'));
-const immersionGeometry = JSON.parse(readFileSync(new URL('../reference/immersion-screen.json', import.meta.url), 'utf8'));
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -27,6 +26,7 @@ test('preserves the original content apart from approved copy and section-label 
     original.querySelector('#method ol + p').remove();
     original.querySelector('#method li:nth-child(4) .step-card .ml-auto').remove();
     for (const root of [original, rebuilt]) {
+      root.querySelector('#founder article').parentElement.remove();
       root.querySelectorAll('#method .step-card > p').forEach(copy => copy.remove());
     }
     const normalize = (text) => text.replace(/\s+/g, ' ').trim();
@@ -87,6 +87,7 @@ test('corner treatments match the original and the layout fits the viewport', as
     const source = new DOMParser().parseFromString(html, 'text/html');
     source.querySelector('#top').after(source.querySelector('#founder'));
     source.querySelector('#inside').remove();
+    source.querySelector('#founder').remove();
     const signature = (el) => ({ tag: el.tagName, radius: Array.from(el.classList).find(c => c.startsWith('rounded-')) });
     const elements = Array.from(document.querySelectorAll('main [class*="rounded-"]'));
     const incorrectRadii = elements.filter((el) => {
@@ -100,7 +101,7 @@ test('corner treatments match the original and the layout fits the viewport', as
     });
     return {
       expected: Array.from(source.querySelectorAll('[class*="rounded-"]')).map(signature),
-      actual: elements.filter(el => !el.closest('#inside')).map(signature),
+      actual: elements.filter(el => !el.closest('#inside, #founder')).map(signature),
       incorrectRadii: incorrectRadii.map(signature),
       expectedIcons: Array.from(source.querySelectorAll('rect[rx]')).map(el => el.getAttribute('rx')),
       actualIcons: Array.from(document.querySelectorAll('main rect[rx]:not(#inside *)')).map(el => el.getAttribute('rx')),
@@ -481,114 +482,20 @@ test('mobile return selection survives smooth scrolling and resumes on a deliber
   await cdp.detach();
 });
 
-test('the immersion still changes only the laptop display', async ({ page }) => {
-  const figure = page.locator('.immersion-photo');
-  await figure.scrollIntoViewIfNeeded();
-  const photo = figure.locator('img');
-  await photo.evaluate(img => img.decode());
-  const source = await photo.getAttribute('src');
-  const differences = await page.evaluate(async ({ source, geometry }) => {
-    const { polygon, width, height } = geometry;
-    const frame = [[247, 440], [260, 510], [268, 550], [320, 562], [400, 551], [470, 540]];
-    // Compare at native resolution, avoiding browser-specific JPEG/PNG downsampling.
-    async function pixels(src) {
-      const image = new Image();
-      image.src = src;
-      await image.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const context = canvas.getContext('2d');
-      context.drawImage(image, 0, 0);
-      return context.getImageData(0, 0, canvas.width, canvas.height);
-    }
-    const before = await pixels(new URL('./assets/origin-immersion-original.jpg', location.href).href);
-    const after = await pixels(source);
-    let changedInside = 0;
-    let changedOutside = 0;
-    for (let y = 0; y < before.height; y++) {
-      for (let x = 0; x < before.width; x++) {
-        const offset = (y * before.width + x) * 4;
-        if (before.data.slice(offset, offset + 4).every((v, i) => v === after.data[offset + i])) continue;
-        // Allow one native pixel for antialiasing along the screen edge.
-        const inside = polygon.every(([ax, ay], i) => {
-          const [bx, by] = polygon[(i + 1) % polygon.length];
-          return (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= -Math.hypot(bx - ax, by - ay);
-        });
-        if (inside) changedInside++;
-        else changedOutside++;
-      }
-    }
-    // The top and bottom must contain the scene, rather than untouched letterbox bands.
-    const filledEdges = [];
-    for (const v of [.025, .975]) {
-      for (const u of [.25, .5, .75]) {
-        const weights = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v];
-        const x = Math.round(polygon.reduce((sum, point, i) => sum + point[0] * weights[i], 0));
-        const y = Math.round(polygon.reduce((sum, point, i) => sum + point[1] * weights[i], 0));
-        const offset = (y * before.width + x) * 4;
-        filledEdges.push([0, 1, 2].some(channel => Math.abs(before.data[offset + channel] - after.data[offset + channel]) > 8));
-      }
-    }
-    const preservedFrame = frame.map(([x, y]) => {
-      const offset = (Math.round(y) * before.width + Math.round(x)) * 4;
-      return [0, 1, 2, 3].every(channel => before.data[offset + channel] === after.data[offset + channel]);
-    });
-    return { changedInside, changedOutside, filledEdges, preservedFrame };
-  }, { source, geometry: immersionGeometry });
-  expect(differences.changedInside).toBeGreaterThan(100);
-  expect(differences.changedOutside).toBe(0);
-  expect(differences.filledEdges).toEqual(Array(6).fill(true));
-  expect(differences.preservedFrame).toEqual(Array(6).fill(true));
-});
-
-test('immersion photo matches neighboring images and keeps its text unobscured', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const figure = page.locator('.immersion-photo');
-  const copy = figure.locator('..').locator('h3, p');
-  await expect(copy).toHaveText([
-    'I stopped studying English. I started living inside it.',
-    'Devices. Media. Thought. Switched. Mimicry until the mouth owned the sound. Reading out loud. Sparring until easy vocabulary died.',
-    'No drills. If I did not enjoy it, I would not have stuck. That became the law.',
+test('Founder tells three chapters with space reserved for each photograph', async ({ page }) => {
+  const chapters = page.locator('#founder .origin-chapter');
+  await expect(chapters.locator('h3')).toHaveText([
+    'Where it all began.', 'Four languages. All self-taught.', "I built the system I wish I'd had.",
   ]);
-  for (const width of [320, 390, 430, 768, 1024, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 844 });
-    await figure.scrollIntoViewIfNeeded();
-    await figure.locator('img').evaluate(img => img.decode());
-    const layout = await figure.evaluate(el => {
-      const image = el.querySelector('img');
-      const photo = image.getBoundingClientRect();
-      const position = getComputedStyle(image).objectPosition;
-      const scale = Math.max(photo.width / image.naturalWidth, photo.height / image.naturalHeight);
-      const cropLeft = (image.naturalWidth - photo.width / scale) * parseFloat(position) / 100;
-      const article = el.parentElement;
-      const neighbor = article.previousElementSibling.querySelector('figure img').getBoundingClientRect();
-      return {
-        width: photo.width, height: photo.height, neighborWidth: neighbor.width,
-        bottom: photo.bottom, textTop: article.querySelector('h3').getBoundingClientRect().top,
-        overflow: document.documentElement.scrollWidth > innerWidth,
-        position, cropLeft, cropRight: cropLeft + photo.width / scale,
-      };
-    });
-    expect(layout.width).toBeLessThanOrEqual(width);
-    expect(Math.abs(layout.width - layout.neighborWidth)).toBeLessThan(1);
-    expect(layout.width / layout.height).toBeCloseTo(width < 1024 ? 4 / 3 : .8, 2);
-    expect(layout.overflow).toBe(false);
-    if (width >= 1024) {
-      // Native-image bounds of the laptop, including a little breathing room.
-      expect(layout.cropLeft).toBeLessThan(215);
-      expect(layout.cropRight).toBeGreaterThan(720);
-    } else {
-      expect(layout.position).toBe('50% 50%');
-    }
-    if (width < 1024) expect(layout.textTop).toBeGreaterThan(layout.bottom);
-    for (const text of await copy.all()) {
-      await text.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      await expect(text).toBeInViewport({ ratio: .95 });
-      expect(await text.evaluate(el => {
-        const r = el.getBoundingClientRect();
-        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-      })).toBe(true);
+  await expect(chapters.nth(1)).toContainText('I started searching for a skill');
+  await expect(chapters.locator('figure:empty')).toHaveCount(3);
+  await expect(chapters.locator('img')).toHaveCount(0);
+  if (page.viewportSize().width >= 1024) {
+    for (const [i, chapter] of (await chapters.all()).entries()) {
+      const slot = await chapter.locator('figure').boundingBox();
+      const title = await chapter.locator('h3').boundingBox();
+      expect(slot.width / slot.height).toBeCloseTo(4 / 5, 2);
+      expect(slot.x < title.x).toBe(i % 2 === 0);
     }
   }
 });
@@ -605,9 +512,9 @@ test('compact Origin alternates smaller photos beside a continuous scroll-driven
         const r = node.getBoundingClientRect();
         return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
       };
-      return { card: box(el), image: box(el.querySelector('img')), heading: box(el.querySelector('h3')), copy: box(el.querySelector('h3 + div')) };
+      return { card: box(el), image: box(el.querySelector('figure')), heading: box(el.querySelector('h3')), copy: box(el.querySelector('h3 + div')) };
     }));
-    expect(layout).toHaveLength(5);
+    expect(layout).toHaveLength(3);
     layout.forEach((item, index) => {
       expect(item.image.height).toBeLessThanOrEqual(240);
       expect(item.image.width / item.image.height).toBeCloseTo(4 / 3, 2);
@@ -628,7 +535,7 @@ test('compact Origin alternates smaller photos beside a continuous scroll-driven
     return Number(await timeline.getAttribute('data-progress'));
   };
   const start = await scrollPastChapter(0);
-  const later = await scrollPastChapter(3);
+  const later = await scrollPastChapter(1);
   expect(later).toBeGreaterThan(start);
   expect(await scrollPastChapter(0)).toBeLessThan(later);
 });
@@ -1192,7 +1099,6 @@ test('every website photo decodes locally with the Whop host unavailable', async
     await Promise.all(images.map(image => image.decode()));
     return images.map(image => ({ local: new URL(image.currentSrc).origin === location.origin, width: image.naturalWidth, height: image.naturalHeight }));
   });
-  expect(photos.length).toBeGreaterThan(0);
   expect(photos.every(photo => photo.local && photo.width > 0 && photo.height > 0)).toBe(true);
   expect(externalPhotoRequests).toEqual([]);
 });

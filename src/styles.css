@@ -83,8 +83,6 @@
     padding-top: 152px;
     padding-bottom: 88px;
   }
-  /* Keep the full laptop inside the portrait crop without changing the photo. */
-  .immersion-photo > img { object-position: 40% center; }
 }
 /* Use ordinary paint, not a masked backdrop layer, for Safari's top-edge fade. */
 body::before {
@@ -471,9 +469,8 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
     left: 0;
     transform: translateY(-50%);
   }
-  .origin-chapter > figure { width: 88%; max-width: 20rem; }
+  .origin-chapter > figure { width: 88%; max-width: 20rem; aspect-ratio: 4 / 3; }
   .origin-chapter:nth-child(even) > figure { justify-self: end; }
-  .origin-chapter > figure > img { aspect-ratio: 4 / 3; }
   .origin-chapter h3 { font-size: 1.5rem; }
   .origin-chapter h3 + div {
     margin-top: .75rem;
