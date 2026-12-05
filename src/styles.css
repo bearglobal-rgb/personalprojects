@@ -283,7 +283,7 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
 .system-timeline > ol > li { scroll-margin-top: 8rem; }
 .origin-rail [data-progress] { height: 100%; transform: scaleY(0); will-change: transform; }
 .system-timeline .step-card {
-  opacity: .38;
+  opacity: .45;
   border-color: var(--color-line);
   background-color: color-mix(in srgb, var(--color-panel) 40%, transparent);
 }

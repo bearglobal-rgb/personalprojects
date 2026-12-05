@@ -59,12 +59,18 @@ function update() {
   });
 
   let nearest = 0;
-  let shortest = Infinity;
-  protocols.forEach((item, index) => {
+  let previousCenter;
+  for (const [index, item] of protocols.entries()) {
     const card = item.querySelector('article').getBoundingClientRect();
-    const distance = Math.abs(card.top + card.height / 2 - activationY);
-    if (distance < shortest) { shortest = distance; nearest = index; }
-  });
+    const center = card.top + card.height / 2;
+    if (index > 0) {
+      // Give the opening card a little more reading room in the two-column layout.
+      const fraction = index === 1 && !compactSystem.matches ? .7 : .5;
+      if (activationY <= previousCenter + (center - previousCenter) * fraction) break;
+      nearest = index;
+    }
+    previousCenter = center;
+  }
   if (returnedPhase !== null) setActive(-1, returnedPhase);
   else setActive(nearest);
 }

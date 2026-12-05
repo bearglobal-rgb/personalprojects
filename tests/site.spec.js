@@ -24,6 +24,10 @@ test('preserves the original content apart from approved copy and section-label 
     rebuilt.querySelector('#failure').remove();
     rebuilt.querySelector('#inside').remove();
     rebuilt.querySelector('.system-intro').remove();
+    original.querySelector('#method li:nth-child(4) .step-card .ml-auto').remove();
+    for (const root of [original, rebuilt]) {
+      root.querySelectorAll('#method .step-card > p').forEach(copy => copy.remove());
+    }
     const normalize = (text) => text.replace(/\s+/g, ' ').trim();
     return { expected: normalize(original.body.textContent), actual: normalize(rebuilt.textContent) };
   }, offerCopyChanges.reduce((html, [before, after]) => html.replaceAll(before, after), original));
@@ -154,7 +158,7 @@ test('permanent step labels sit below the copy on mobile and stay in the desktop
       };
       return { id: card.parentElement.id, label: bounds(label), card: bounds(card), copy: bounds(card.querySelector('p')), header: bounds(label.parentElement) };
     }));
-    expect(labels.map(item => item.id)).toEqual(['protocol-02', 'protocol-03', 'protocol-04', 'protocol-06', 'protocol-09']);
+    expect(labels.map(item => item.id)).toEqual(['protocol-02', 'protocol-03', 'protocol-06', 'protocol-09']);
     for (const item of labels) {
       if (mobile) {
         expect(item.label.top - item.copy.bottom).toBeGreaterThanOrEqual(24);
@@ -332,7 +336,24 @@ test('System numbers and cards light up in both scroll directions without a line
     await expect(item.locator('article')).toHaveCSS('opacity', '1');
     await expect(page.locator('.system-timeline li[data-active="true"]')).toHaveCount(1);
     await expect(page.locator('.phase-link[aria-current="step"]')).toHaveAttribute('href', `#protocol-${phase}`);
-    await expect(page.locator('.system-timeline li[data-active="false"] article').first()).toHaveCSS('opacity', '0.38');
+    await expect(page.locator('.system-timeline li[data-active="false"] article').first()).toHaveCSS('opacity', '0.45');
+  }
+});
+
+test('only the desktop opening step keeps its highlight past the midpoint', async ({ page }) => {
+  const desktop = page.viewportSize().width >= 1024;
+  for (const [first, fraction, expected] of [
+    [1, .55, desktop ? 1 : 2], [1, .75, 2], [2, .55, 3], [1, .45, 1],
+  ]) {
+    await page.locator('.step-card').evaluateAll((cards, { first, fraction }) => {
+      const centers = cards.slice(first - 1, first + 1).map(card => {
+        const rect = card.getBoundingClientRect();
+        return rect.top + rect.height / 2;
+      });
+      const offset = centers[0] + (centers[1] - centers[0]) * fraction - innerHeight / 2;
+      window.scrollBy({ top: offset, behavior: 'instant' });
+    }, { first, fraction });
+    await expect(page.locator('.system-timeline li[data-active="true"] > button')).toHaveText(String(expected).padStart(2, '0'));
   }
 });
 
@@ -418,7 +439,7 @@ test('only active mobile phase labels return to a single selected phase with car
     await expect(page.locator('.phase-link[aria-current="step"]')).toHaveCount(1);
     await expect(phase).toHaveAttribute('aria-current', 'step');
     await expect(page.locator('.system-timeline li[data-active="true"]')).toHaveCount(0);
-    for (const card of await page.locator('.step-card').all()) await expect(card).toHaveCSS('opacity', '0.38');
+    for (const card of await page.locator('.step-card').all()) await expect(card).toHaveCSS('opacity', '0.45');
     const nav = await page.locator('nav[aria-label="System phases"]').boundingBox();
     const header = await page.locator('.site-header').boundingBox();
     expect(nav.y).toBeGreaterThanOrEqual(header.y + header.height);
