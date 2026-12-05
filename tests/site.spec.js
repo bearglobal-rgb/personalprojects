@@ -494,7 +494,7 @@ test('Founder tells three chapters with space reserved for each photograph', asy
     for (const [i, chapter] of (await chapters.all()).entries()) {
       const slot = await chapter.locator('figure').boundingBox();
       const title = await chapter.locator('h3').boundingBox();
-      expect(slot.width / slot.height).toBeCloseTo(4 / 5, 2);
+      expect(slot.width / slot.height).toBeCloseTo(4 / 3, 2);
       expect(slot.x < title.x).toBe(i % 2 === 0);
     }
   }
