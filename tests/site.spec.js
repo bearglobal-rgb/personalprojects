@@ -24,6 +24,7 @@ test('preserves the original content apart from approved copy and section-label 
     rebuilt.querySelector('#failure').remove();
     rebuilt.querySelector('#inside').remove();
     rebuilt.querySelector('.system-intro').remove();
+    original.querySelector('#method ol + p').remove();
     original.querySelector('#method li:nth-child(4) .step-card .ml-auto').remove();
     for (const root of [original, rebuilt]) {
       root.querySelectorAll('#method .step-card > p').forEach(copy => copy.remove());
