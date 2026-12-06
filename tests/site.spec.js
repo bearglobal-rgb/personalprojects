@@ -504,7 +504,7 @@ test('Founder tells three chapters with space reserved for each photograph', asy
   }
 });
 
-test('compact Origin alternates smaller photos beside a continuous scroll-driven timeline', async ({ page }) => {
+test('compact Origin left-aligns smaller photos beside a continuous scroll-driven timeline', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const timeline = page.locator('.origin-timeline');
   const chapters = timeline.locator('.origin-chapter');
@@ -525,8 +525,7 @@ test('compact Origin alternates smaller photos beside a continuous scroll-driven
       expect(item.heading.left - item.card.left).toBeCloseTo(28, 0);
       expect(item.heading.top - item.image.bottom).toBeCloseTo(20, 0);
       expect(item.copy.top).toBeGreaterThan(item.heading.bottom);
-      if (index % 2 === 0) expect(item.image.left).toBeCloseTo(item.heading.left, 0);
-      else expect(item.image.right).toBeCloseTo(item.card.right, 0);
+      expect(item.image.left).toBeCloseTo(item.heading.left, 0);
       if (index > 0) expect(item.card.top - layout[index - 1].card.bottom).toBeCloseTo(56, 0);
     });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

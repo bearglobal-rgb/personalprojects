@@ -470,7 +470,7 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
     transform: translateY(-50%);
   }
   .origin-chapter > figure { width: 88%; max-width: 20rem; }
-  .origin-chapter:nth-child(even) > figure { justify-self: end; }
+  .origin-chapter h3 > span { display: inline-block; max-width: 100%; }
   .origin-chapter h3 { font-size: 1.5rem; }
   .origin-chapter h3 + div {
     margin-top: .75rem;
