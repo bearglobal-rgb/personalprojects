@@ -734,7 +734,7 @@ test('floating signup preserves scroll and returns focus to its button', async (
   await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(position, 0);
 });
 
-test('footer retains its original responsive layout and wordmark', async ({ page }, testInfo) => {
+test('footer positions the wordmark, social links, copyright and legal links', async ({ page }, testInfo) => {
   const footer = page.locator('footer');
   await footer.scrollIntoViewIfNeeded();
   await expect(footer.getByText('English mastery', { exact: true })).toHaveCount(0);
@@ -750,13 +750,16 @@ test('footer retains its original responsive layout and wordmark', async ({ page
     const brand = row.firstElementChild;
     const style = getComputedStyle(row);
     return {
-      height: row.getBoundingClientRect().height,
+      brandBox: brand.getBoundingClientRect().toJSON(),
+      socialsBox: row.querySelector('nav').getBoundingClientRect().toJSON(),
+      copyrightBox: row.querySelector('p').getBoundingClientRect().toJSON(),
+      legalBox: el.querySelector('.site-information-links').getBoundingClientRect().toJSON(),
       padding: [style.paddingTop, style.paddingBottom],
       logo: [brand.querySelector('.brand-monogram').getBoundingClientRect().width, brand.querySelector('.brand-monogram').getBoundingClientRect().height],
       name: getComputedStyle(brand.querySelector('.font-serif')).fontSize,
       social: getComputedStyle(el.querySelector('nav')).fontSize,
       copyright: getComputedStyle(el.querySelector('p')).fontSize,
-      direction: style.flexDirection,
+      display: style.display,
       centerOffsets: [...row.children].map(child => {
         const bounds = child.getBoundingClientRect();
         const footerBounds = el.getBoundingClientRect();
@@ -764,20 +767,23 @@ test('footer retains its original responsive layout and wordmark', async ({ page
       }),
     };
   });
-  expect(dimensions.padding).toEqual(['48px', '48px']);
+  expect(dimensions.padding).toEqual(['48px', '16px']);
   expect(dimensions.logo).toEqual([32, 32]);
   expect(dimensions.name).toBe('18px');
   expect(dimensions.social).toBe('12px');
   expect(dimensions.copyright).toBe('12px');
+  expect(dimensions.legalBox.top - dimensions.copyrightBox.bottom).toBe(16);
   if (testInfo.project.name === 'desktop') {
-    expect(dimensions.height).toBeGreaterThanOrEqual(140);
-    expect(dimensions.height).toBeLessThanOrEqual(144);
-    expect(dimensions.direction).toBe('row');
+    expect(dimensions.display).toBe('grid');
+    expect(dimensions.brandBox.right).toBeLessThan(dimensions.socialsBox.left);
+    expect(dimensions.brandBox.y + dimensions.brandBox.height / 2).toBeCloseTo(dimensions.socialsBox.y + dimensions.socialsBox.height / 2);
+    expect(dimensions.copyrightBox.top).toBeGreaterThan(dimensions.brandBox.bottom);
+    expect(dimensions.centerOffsets[2]).toBeCloseTo(0);
   } else {
-    expect(dimensions.height).toBeGreaterThanOrEqual(240);
-    expect(dimensions.height).toBeLessThanOrEqual(244);
-    expect(dimensions.direction).toBe('column');
+    expect(dimensions.socialsBox.top - dimensions.brandBox.bottom).toBe(32);
+    expect(dimensions.copyrightBox.top - dimensions.socialsBox.bottom).toBe(32);
     for (const offset of dimensions.centerOffsets) expect(Math.abs(offset)).toBeLessThan(1);
+    await expect(footer.locator('.site-information-links a').first()).toHaveCSS('min-height', '38px');
   }
 });
 
