@@ -768,12 +768,12 @@ test('footer positions the wordmark, social links, copyright and legal links', a
     };
   });
   const desktop = testInfo.project.name === 'desktop';
-  expect(dimensions.padding).toEqual(['48px', desktop ? '16px' : '6px']);
+  expect(dimensions.padding).toEqual(['48px', '0px']);
   expect(dimensions.logo).toEqual([32, 32]);
   expect(dimensions.name).toBe('18px');
   expect(dimensions.social).toBe('12px');
   expect(dimensions.copyright).toBe('12px');
-  expect(dimensions.legalBox.top - dimensions.copyrightBox.bottom).toBe(desktop ? 16 : 6);
+  expect(dimensions.legalBox.top - dimensions.copyrightBox.bottom).toBe(desktop ? 8 : 6);
   if (testInfo.project.name === 'desktop') {
     expect(dimensions.display).toBe('grid');
     expect(dimensions.brandBox.right).toBeLessThan(dimensions.socialsBox.left);

@@ -48,6 +48,14 @@ test('information links appear in public footers and stay out of enrollment flow
     const links = page.locator('footer .information-links a');
     expect(await links.evaluateAll(nodes => nodes.map(node => new URL(node.href).pathname)))
       .toEqual(routes.map(([route]) => `/${route}/`));
+    const copyright = page.locator('footer p').last();
+    const copyrightBox = await copyright.boundingBox();
+    const firstLinkBox = await links.first().boundingBox();
+    expect(firstLinkBox.y - copyrightBox.y - copyrightBox.height).toBeCloseTo(page.viewportSize().width < 640 ? 6 : 8, 1);
+    if (route) {
+      await expect(page.locator('footer a')).toHaveCount(4);
+      await expect(page.locator('footer [aria-current="page"]')).toHaveCSS('color', 'rgb(244, 239, 230)');
+    }
     await links.first().click();
     await expect(page).toHaveURL(/\/contact\/$/);
   }
