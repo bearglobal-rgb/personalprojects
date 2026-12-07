@@ -490,7 +490,6 @@ test('Founder tells three chapters with space reserved for each photograph', asy
   await expect(chapters.nth(1).locator('p')).toHaveText([
     'In late 2020, during the pandemic, I set out to discover which skill could change the course of my life. My search led me to English.',
     'Over the following two years, I taught myself not only English but also French, Italian, and Spanish, without ever living abroad.',
-    'Throughout that process, I experimented, refined my approach, and gradually developed a methodology of my own.',
   ]);
   await expect(chapters.locator('figure:empty')).toHaveCount(3);
   await expect(chapters.locator('img')).toHaveCount(0);
