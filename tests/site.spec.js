@@ -16,9 +16,11 @@ test('preserves the original content apart from approved copy and section-label 
     original.querySelector('#inside').remove();
     original.querySelector('#top + div').remove();
     original.querySelector('#top').after(original.querySelector('#founder'));
+    original.querySelector('details').closest('section').remove();
     original.querySelector('#offers').remove();
     original.querySelector('#founder + section').remove();
     const rebuilt = document.querySelector('main').cloneNode(true);
+    rebuilt.querySelector('#faq').remove();
     rebuilt.querySelector('#offers').remove();
     rebuilt.querySelector('#failure').remove();
     rebuilt.querySelector('#inside').remove();
@@ -657,13 +659,18 @@ test('protocol buttons select the matching step and phase', async ({ page }) => 
 });
 
 test('FAQ opens and closes with keyboard input', async ({ page }) => {
-  const question = page.locator('details').first();
-  await question.locator('summary').focus();
-  await page.keyboard.press('Enter');
-  await expect(question).toHaveAttribute('open', '');
-  await expect(question.locator('p')).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect(question).not.toHaveAttribute('open', '');
+  const faq = page.locator('#faq');
+  await expect(faq.locator('h2')).toHaveText('Before you get started.');
+  const questions = faq.locator('details');
+  await expect(questions).toHaveCount(16);
+  for (const question of await questions.all()) {
+    await question.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(question).toHaveAttribute('open', '');
+    await expect(question.locator('p').last()).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(question).not.toHaveAttribute('open', '');
+  }
 });
 
 test('Black links open the application and every free CTA opens the signup form', async ({ page }) => {
