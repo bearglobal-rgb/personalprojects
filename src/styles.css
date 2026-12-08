@@ -77,6 +77,12 @@ footer .information-links { margin-top: 8px; }
 .form-information-link { margin-top: 1rem; color: var(--color-mute); font-size: 12px; line-height: 1.7; }
 .form-information-link a { text-decoration: underline; text-underline-offset: 3px; }
 .form-information-link a:hover { color: var(--color-ink); }
+.headline-phrase {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .hero-content {
   /* Allow for the 72px header, its border, and the hero's bottom divider. */
   min-height: calc(100vh - 74px - var(--safe-area-top));
