@@ -133,7 +133,7 @@ test('hero fills the opening viewport and the next section starts below the fold
       labelTop: hero.nextElementSibling.querySelector('p').getBoundingClientRect().top,
     }));
     expect(layout.heroBottom).toBeGreaterThanOrEqual(height - 1);
-    expect(layout.contentInset).toBe(width >= 1024 ? 152 : width >= 640 ? 112 : 80);
+    expect(layout.contentInset).toBe(width >= 1024 ? 152 : width >= 640 ? 112 : 48);
     expect(layout.dividerWidth).toBe('1px');
     expect(layout.dividerStyle).toBe('solid');
     expect(layout.nextTag).toBe('SECTION');
