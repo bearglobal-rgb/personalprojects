@@ -1,0 +1,1 @@
+import"./page-scroll-BIB94gwF.js";/* empty css                    */document.querySelector(`#black-application-form`).addEventListener(`submit`,e=>e.preventDefault());
