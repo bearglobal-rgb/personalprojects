@@ -2,6 +2,18 @@ import { getPageScrollTop, scrollPageTo, pageScroller } from './page-scroll.js';
 import { initFloatingCta } from './floating-cta.js';
 import { initFreeSystemSignup } from './free-system-signup.js';
 
+const attribution = document.querySelector('.hero-attribution');
+const founder = attribution.firstElementChild;
+const role = attribution.lastElementChild;
+function updateAttributionDot() {
+  attribution.dataset.singleLine = String(founder.offsetTop === role.offsetTop);
+  const center = (founder.offsetLeft + founder.offsetWidth + role.offsetLeft) / 2;
+  attribution.style.setProperty('--hero-dot-x', center + 'px');
+}
+const attributionObserver = new ResizeObserver(updateAttributionDot);
+for (const element of [attribution, founder, role]) attributionObserver.observe(element);
+updateAttributionDot();
+
 const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const system = document.querySelector('[data-timeline="system"]');

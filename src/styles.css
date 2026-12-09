@@ -89,6 +89,32 @@ footer .information-links { margin-top: 8px; }
   min-height: calc(100svh - 74px - var(--safe-area-top));
   justify-content: flex-start;
 }
+.hero-content h1 {
+  max-width: 100%;
+}
+@media (min-width: 1024px) {
+  .hero-content h1 { font-size: min(4.5rem, 5.6vw); }
+}
+@media (max-width: 639px) {
+  .hero-content h1 { font-size: clamp(1.9rem, 10vw, 2.6rem); }
+}
+.hero-attribution {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 1.25em;
+  max-width: 100%;
+}
+.hero-attribution-dot {
+  position: absolute;
+  visibility: hidden;
+}
+.hero-attribution[data-single-line="true"] .hero-attribution-dot {
+  visibility: visible;
+  left: var(--hero-dot-x);
+  transform: translateX(-50%);
+}
 @media (min-width: 1024px) {
   .hero-content {
     padding-top: 152px;
