@@ -36,7 +36,7 @@ test('preserves the original content apart from approved copy and section-label 
   }, offerCopyChanges.reduce((html, [before, after]) => html.replaceAll(before, after), original));
   expect(result.actual).toBe(result.expected);
   expect(await page.locator('main > div > section').evaluateAll(sections => sections.map(section => section.id))).toEqual([
-    'top', 'founder', 'failure', 'method', 'inside', 'offers', 'faq', 'final-cta',
+    'top', 'failure', 'founder', 'method', 'inside', 'offers', 'faq', 'final-cta',
   ]);
 });
 
@@ -933,7 +933,7 @@ test('floating CTAs follow the reading sections in both scroll directions', asyn
       await expect(banner).toBeVisible({ visible });
     }
   }
-  for (const [target, visible] of [['top', false], ['founder', true], ['failure', true], ['method', true], ['inside', true], ['offers [data-free-system]', false], ['faq', true], ['final-cta', false], ['faq', true], ['offers [data-free-system]', false], ['inside', true], ['founder', true], ['top', false]]) {
+  for (const [target, visible] of [['top', false], ['failure', true], ['founder', true], ['method', true], ['inside', true], ['offers [data-free-system]', false], ['faq', true], ['final-cta', false], ['faq', true], ['offers [data-free-system]', false], ['inside', true], ['founder', true], ['top', false]]) {
     await page.locator('#' + target).evaluate(el => el.scrollIntoView({ block: el.matches('[data-free-system]') ? 'center' : 'start', behavior: 'instant' }));
     await expect(banner).toHaveAttribute('aria-hidden', String(!visible));
     await expect(banner).toBeVisible({ visible });
