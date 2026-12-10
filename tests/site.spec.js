@@ -785,6 +785,69 @@ test('signup keeps its input, submit button and close control visible above a mo
   } finally { await context.close(); }
 });
 
+test('signup restores with the expanding viewport or a blur before the final resize', async ({ browser, baseURL }, testInfo) => {
+  const device = testInfo.project.name === 'mobile' ? 'iPhone SE' : 'Pixel 7';
+  const context = await browser.newContext(devices[device]);
+  try {
+    const page = await context.newPage();
+    await page.goto(baseURL);
+    await page.evaluate(() => document.fonts.ready);
+    const dialog = page.getByRole('dialog');
+    const input = page.getByLabel('Email address', { exact: true });
+    const content = dialog.locator('.signup-content');
+    const nextPaint = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    for (const blurBeforeResize of [false, true]) {
+      await page.locator('#top [data-free-system]').tap();
+      await expect(input).toHaveValue('');
+      const original = await dialog.boundingBox();
+      await input.fill('reader@example.test');
+      await page.evaluate(() => {
+        Object.defineProperty(visualViewport, 'height', { configurable: true, value: 260 });
+        visualViewport.dispatchEvent(new Event('resize'));
+      });
+      await nextPaint();
+      await expect(dialog).toHaveAttribute('data-keyboard-scroll', '');
+      let previousScroll = await content.evaluate(el => el.scrollTop);
+      if (blurBeforeResize) {
+        // The keyboard has dismissed but the last reported visual height is stale.
+        await input.blur();
+        await nextPaint();
+        expect(await dialog.boundingBox()).toEqual(original);
+      } else {
+        // Keep the field focused. Intermediate viewport samples can arrive
+        // without a corresponding resize event on each frame.
+        for (const height of [285, 315, 350, 395]) {
+          await page.evaluate(h => Object.defineProperty(visualViewport, 'height', { configurable: true, value: h }), height);
+          await nextPaint();
+          const scroll = await content.evaluate(el => el.scrollTop);
+          expect(scroll).toBeLessThan(previousScroll);
+          previousScroll = scroll;
+          const bounds = await dialog.boundingBox();
+          expect(bounds.y + bounds.height / 2).toBeCloseTo(height / 2, 0);
+          const buttonBounds = await dialog.locator('.signup-submit').boundingBox();
+          expect(buttonBounds.y + buttonBounds.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+        }
+        // Check the final stretch, including short phones whose resting panel
+        // already uses all the available space.
+        const restingHeight = page.viewportSize().height;
+        const height = Math.min(Math.round(original.height + 56), restingHeight - 8);
+        await page.evaluate(h => Object.defineProperty(visualViewport, 'height', { configurable: true, value: h }), height);
+        await nextPaint();
+        const bounds = await dialog.boundingBox();
+        expect(bounds.height).toBeCloseTo(Math.min(original.height, height - 32), 0);
+        expect(bounds.y + bounds.height / 2).toBeCloseTo(height / 2, 0);
+        await expect(input).toBeFocused();
+      }
+      await page.evaluate(() => { delete visualViewport.height; });
+      await nextPaint();
+      expect(await dialog.boundingBox()).toEqual(original);
+      await expect(content).toHaveJSProperty('scrollTop', 0);
+      await expect(input).toHaveValue('reader@example.test');
+      await dialog.getByRole('button', { name: 'Close signup form' }).tap();
+    }
+  } finally { await context.close(); }
+});
+
 test('signup does not collect or claim to deliver email before the provider is connected', async ({ page }) => {
   const posts = [];
   page.on('request', request => { if (request.method() === 'POST') posts.push(request.url()); });
