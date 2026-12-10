@@ -734,6 +734,9 @@ test('signup keeps its input, submit button and close control visible above a mo
     await expect(dialog.getByRole('heading')).toBeFocused();
     await expect(dialog.getByRole('heading')).toHaveCSS('outline-style', 'none');
     const original = await dialog.boundingBox();
+    const brand = dialog.locator('.signup-brand');
+    const content = dialog.locator('.signup-content');
+    await expect(brand).toHaveCSS('padding-bottom', '0px');
     await input.tap();
     await input.fill('reader@example.test');
 
@@ -755,7 +758,17 @@ test('signup keeps its input, submit button and close control visible above a mo
         && close.top >= bounds.top && close.bottom <= pane.top
         && input.top >= pane.top && submit.bottom <= pane.bottom && body.scrollTop > 0;
     })).toBe(true);
-    await dialog.locator('.signup-content').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(brand).toHaveCSS('padding-bottom', '12px');
+    await expect(dialog).toHaveAttribute('data-content-scrolled', '');
+    await expect(content).toHaveCSS('clip-path', 'inset(0px)');
+    const pane = await content.boundingBox();
+    const title = await dialog.getByRole('heading').boundingBox();
+    expect(title.y + title.height).toBeLessThanOrEqual(pane.y);
+    await content.evaluate(el => { el.scrollTop = 0; });
+    await expect(dialog).not.toHaveAttribute('data-content-scrolled', '');
+    await expect(dialog.getByRole('heading')).toBeInViewport({ ratio: 1 });
+    await content.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(dialog.getByRole('link', { name: 'Privacy Policy' })).toBeInViewport({ ratio: 1 });
     await expect(close).toBeInViewport();
     await page.evaluate(() => {
       delete visualViewport.height;
@@ -763,6 +776,9 @@ test('signup keeps its input, submit button and close control visible above a mo
       visualViewport.dispatchEvent(new Event('resize'));
     });
     await expect.poll(() => dialog.boundingBox()).toEqual(original);
+    await expect(content).toHaveJSProperty('scrollTop', 0);
+    await expect(brand).toHaveCSS('padding-bottom', '0px');
+    await expect(brand).toHaveCSS('box-shadow', 'none');
     await expect(input).toHaveValue('reader@example.test');
     await close.tap();
     await expect(trigger).toBeFocused();
