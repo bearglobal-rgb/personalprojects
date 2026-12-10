@@ -685,7 +685,8 @@ test('Black links open the application and every free CTA opens the signup form'
   await expect(page.locator('a[href*="plan_kIUSXT7V4Lkag"]')).toHaveCount(0);
   for (const button of await page.locator('main [data-free-system]').all()) {
     await button.click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'The 10-Step System' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Close signup form' })).toBeFocused();
     await page.getByRole('button', { name: 'Close signup form' }).click();
     await expect(button).toBeFocused();
   }
@@ -700,11 +701,13 @@ test('signup draft fits phones, traps focus, and preserves the page position', a
     await trigger.scrollIntoViewIfNeeded();
     const scrollY = await page.evaluate(() => window.scrollY);
     await trigger.click();
-    await expect(page.getByLabel('Email address', { exact: true })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Close signup form' })).toBeFocused();
     const bounds = await dialog.boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
     expect(bounds.height).toBeLessThanOrEqual(812);
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('Email address', { exact: true })).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByRole('button', { name: 'Close signup form' })).toBeFocused();
     await page.keyboard.press('Tab');
@@ -735,7 +738,7 @@ test('floating signup preserves scroll and returns focus to its button', async (
   await expect(trigger).toBeVisible();
   const position = await page.evaluate(() => scrollY);
   await trigger.click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Close signup form' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(position, 0);

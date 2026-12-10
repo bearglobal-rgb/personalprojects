@@ -343,7 +343,8 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
 .signup-dialog {
   box-sizing: border-box;
   width: min(30rem, calc(100% - 2rem));
-  max-height: calc(100dvh - 2rem);
+  max-height: calc(var(--signup-visible-height, 100dvh) - 2rem);
+  inset-block: var(--signup-visible-top, 0px) var(--signup-covered-bottom, 0px);
   margin: auto;
   padding: 2rem;
   overflow-y: auto;
