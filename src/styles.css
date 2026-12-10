@@ -341,18 +341,42 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
 .phase-link[aria-current="step"] { color: var(--color-ink); }
 
 .signup-dialog {
+  --signup-padding: 2rem;
+  --visible-height: var(--signup-vh, 100dvh);
+  --visible-width: var(--signup-vw, 100%);
+  --top-gap: max(1rem, env(safe-area-inset-top, 0px));
+  --bottom-gap: max(1rem, env(safe-area-inset-bottom, 0px));
+  --side-gap: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  position: fixed;
+  inset: auto;
+  top: calc(var(--signup-y, 0px) + (var(--visible-height) + var(--top-gap) - var(--bottom-gap)) / 2);
+  inset-inline: 0;
+  transform: translateY(-50%);
   box-sizing: border-box;
-  width: min(30rem, calc(100% - 2rem));
-  max-height: calc(var(--signup-visible-height, 100dvh) - 2rem);
-  inset-block: var(--signup-visible-top, 0px) var(--signup-covered-bottom, 0px);
-  margin: auto;
-  padding: 2rem;
-  overflow-y: auto;
+  width: min(30rem, calc(var(--visible-width) - 2 * var(--side-gap)));
+  max-height: calc(var(--visible-height) - var(--top-gap) - var(--bottom-gap));
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--color-line);
   border-radius: 16px;
   background: var(--color-panel);
   color: var(--color-ink);
 }
+.signup-dialog[data-zoomed] {
+  left: calc(var(--signup-x) + var(--visible-width) / 2);
+  right: auto;
+  margin-inline: 0;
+  transform: translate(-50%, -50%);
+}
+.signup-dialog[open] { display: flex; flex-direction: column; }
+.signup-content {
+  padding: 0 var(--signup-padding) var(--signup-padding);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#signup-title:focus { outline: none; }
 .signup-dialog::backdrop { background: rgb(0 0 0 / .8); backdrop-filter: blur(4px); }
 .signup-close {
   position: absolute;
@@ -365,7 +389,7 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
   color: var(--color-mute);
 }
 .signup-close:hover { color: var(--color-ink); }
-.signup-brand { display: flex; align-items: center; gap: .75rem; padding-right: 1rem; font-family: var(--font-serif); font-size: 18px; }
+.signup-brand { flex: none; margin: var(--signup-padding) var(--signup-padding) 0; display: flex; align-items: center; gap: .75rem; padding-right: 1rem; font-family: var(--font-serif); font-size: 18px; }
 .signup-eyebrow { margin-top: 2rem; color: var(--color-mute); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
 .signup-dialog h2 { margin-top: .75rem; font-family: var(--font-serif); font-size: 2rem; line-height: 1.2; }
 #signup-description { margin-top: 1rem; color: var(--color-body); font-size: 15px; line-height: 1.65; }
@@ -384,7 +408,7 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
 .signup-submit { width: 100%; min-height: 52px; margin-top: .75rem; padding: .875rem; background: var(--color-ink); color: var(--color-void); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
 .signup-submit:disabled { opacity: .55; cursor: default; }
 .signup-status { margin-top: 1rem; color: var(--color-mute); font-size: 12px; line-height: 1.6; }
-@media (max-width: 639px) { .signup-dialog { padding: 1.5rem; } }
+@media (max-width: 639px) { .signup-dialog { --signup-padding: 1.5rem; } }
 
 .origin-chapter { position: relative; }
 .origin-chapter::before {

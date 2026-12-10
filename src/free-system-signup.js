@@ -5,34 +5,58 @@ export function initFreeSystemSignup({ beforeOpen = () => {} } = {}) {
   const dialog = document.querySelector('#free-system-dialog');
   const form = dialog.querySelector('form');
   const viewport = window.visualViewport;
+  const content = dialog.querySelector('.signup-content');
+  const email = form.querySelector('input');
+  const submit = form.querySelector('.signup-submit');
+  let frame;
+  let settleTimer;
   let opener;
   let savedScrollY = 0;
   let unlockScroll;
 
-  // Mobile keyboards can shrink the visual viewport without resizing the layout viewport.
   function fitVisibleViewport() {
-    if (viewport && viewport.scale === 1) {
-      dialog.style.setProperty('--signup-visible-height', viewport.height + 'px');
-      dialog.style.setProperty('--signup-visible-top', viewport.offsetTop + 'px');
-      const coveredBottom = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      dialog.style.setProperty('--signup-covered-bottom', coveredBottom + 'px');
-    } else {
-      dialog.style.removeProperty('--signup-visible-height');
-      dialog.style.removeProperty('--signup-visible-top');
-      dialog.style.removeProperty('--signup-covered-bottom');
+    if (!dialog.open) return;
+    if (viewport) {
+      dialog.toggleAttribute('data-zoomed', viewport.scale > 1);
+      dialog.style.setProperty('--signup-vh', viewport.height + 'px');
+      dialog.style.setProperty('--signup-vw', viewport.width + 'px');
+      dialog.style.setProperty('--signup-y', viewport.offsetTop + 'px');
+      dialog.style.setProperty('--signup-x', viewport.offsetLeft + 'px');
     }
+    if (document.activeElement !== email || content.scrollHeight <= content.clientHeight) return;
+
+    // Scroll only this panel. Keep both controls in view whenever they fit,
+    // giving the input priority on short landscape screens.
+    const panel = content.getBoundingClientRect();
+    const field = email.getBoundingClientRect();
+    const down = submit.getBoundingClientRect().bottom + 8 - panel.bottom;
+    const spaceAbove = field.top - panel.top - 8;
+    content.scrollTop += Math.min(spaceAbove, Math.max(0, down));
   }
 
+  function scheduleFit() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(fitVisibleViewport);
+    // Safari can report intermediate geometry while its keyboard and toolbar animate.
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(fitVisibleViewport, 350);
+  }
+
+  email.addEventListener('focus', scheduleFit);
+  email.addEventListener('blur', scheduleFit);
   document.querySelectorAll('[data-free-system]').forEach(button => {
     button.addEventListener('click', () => {
       opener = button;
       beforeOpen();
       savedScrollY = getPageScrollTop();
       unlockScroll = lockPageScroll();
-      fitVisibleViewport();
-      viewport?.addEventListener('resize', fitVisibleViewport);
-      viewport?.addEventListener('scroll', fitVisibleViewport);
       dialog.showModal();
+      dialog.querySelector('#signup-title').focus({ preventScroll: true });
+      content.scrollTop = 0;
+      fitVisibleViewport();
+      viewport?.addEventListener('resize', scheduleFit);
+      viewport?.addEventListener('scroll', scheduleFit);
+      window.addEventListener('resize', scheduleFit);
     });
   });
   dialog.querySelector('.signup-close').addEventListener('click', () => dialog.close());
@@ -41,8 +65,11 @@ export function initFreeSystemSignup({ beforeOpen = () => {} } = {}) {
     if (event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)) dialog.close();
   });
   dialog.addEventListener('close', () => {
-    viewport?.removeEventListener('resize', fitVisibleViewport);
-    viewport?.removeEventListener('scroll', fitVisibleViewport);
+    viewport?.removeEventListener('resize', scheduleFit);
+    viewport?.removeEventListener('scroll', scheduleFit);
+    window.removeEventListener('resize', scheduleFit);
+    cancelAnimationFrame(frame);
+    clearTimeout(settleTimer);
     unlockScroll();
     scrollPageTo({ top: savedScrollY, behavior: 'instant' });
     const focusTarget = opener?.getClientRects().length ? opener : document.querySelector('.site-header .brand');

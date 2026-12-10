@@ -686,7 +686,7 @@ test('Black links open the application and every free CTA opens the signup form'
   for (const button of await page.locator('main [data-free-system]').all()) {
     await button.click();
     await expect(page.getByRole('dialog', { name: 'The 10-Step System' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Close signup form' })).toBeFocused();
+    await expect(page.locator('#signup-title')).toBeFocused();
     await page.getByRole('button', { name: 'Close signup form' }).click();
     await expect(button).toBeFocused();
   }
@@ -701,7 +701,7 @@ test('signup draft fits phones, traps focus, and preserves the page position', a
     await trigger.scrollIntoViewIfNeeded();
     const scrollY = await page.evaluate(() => window.scrollY);
     await trigger.click();
-    await expect(page.getByRole('button', { name: 'Close signup form' })).toBeFocused();
+    await expect(page.locator('#signup-title')).toBeFocused();
     const bounds = await dialog.boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
@@ -717,6 +717,56 @@ test('signup draft fits phones, traps focus, and preserves the page position', a
     await expect(trigger).toBeFocused();
     expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(scrollY, 0);
   }
+});
+
+test('signup keeps its input, submit button and close control visible above a mobile keyboard', async ({ browser, baseURL }, testInfo) => {
+  const device = devices[testInfo.project.name === 'mobile' ? 'iPhone 11' : 'Pixel 7'];
+  const context = await browser.newContext(device);
+  try {
+    const page = await context.newPage();
+    await page.goto(baseURL);
+    await page.evaluate(() => document.fonts.ready);
+    const trigger = page.locator('#top [data-free-system]');
+    const dialog = page.getByRole('dialog');
+    const input = page.getByLabel('Email address', { exact: true });
+    const close = page.getByRole('button', { name: 'Close signup form' });
+    await trigger.tap();
+    await expect(dialog.getByRole('heading')).toBeFocused();
+    await expect(dialog.getByRole('heading')).toHaveCSS('outline-style', 'none');
+    const original = await dialog.boundingBox();
+    await input.tap();
+    await input.fill('reader@example.test');
+
+    // Headless browsers have no OS keyboard. Emulate its resize and Safari's viewport pan.
+    await page.evaluate(() => {
+      Object.defineProperty(visualViewport, 'height', { configurable: true, value: 312 });
+      Object.defineProperty(visualViewport, 'offsetTop', { configurable: true, value: 44 });
+      visualViewport.dispatchEvent(new Event('resize'));
+      visualViewport.dispatchEvent(new Event('scroll'));
+    });
+    await expect.poll(() => dialog.evaluate(el => {
+      const bounds = el.getBoundingClientRect();
+      const body = el.querySelector('.signup-content');
+      const pane = body.getBoundingClientRect();
+      const input = el.querySelector('input').getBoundingClientRect();
+      const submit = el.querySelector('[type=submit]').getBoundingClientRect();
+      const close = el.querySelector('.signup-close').getBoundingClientRect();
+      return bounds.top >= 44 && bounds.bottom <= 356 && bounds.left >= 0 && bounds.right <= innerWidth
+        && close.top >= bounds.top && close.bottom <= pane.top
+        && input.top >= pane.top && submit.bottom <= pane.bottom && body.scrollTop > 0;
+    })).toBe(true);
+    await dialog.locator('.signup-content').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(close).toBeInViewport();
+    await page.evaluate(() => {
+      delete visualViewport.height;
+      delete visualViewport.offsetTop;
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await expect.poll(() => dialog.boundingBox()).toEqual(original);
+    await expect(input).toHaveValue('reader@example.test');
+    await close.tap();
+    await expect(trigger).toBeFocused();
+  } finally { await context.close(); }
 });
 
 test('signup does not collect or claim to deliver email before the provider is connected', async ({ page }) => {
@@ -738,7 +788,7 @@ test('floating signup preserves scroll and returns focus to its button', async (
   await expect(trigger).toBeVisible();
   const position = await page.evaluate(() => scrollY);
   await trigger.click();
-  await expect(page.getByRole('button', { name: 'Close signup form' })).toBeFocused();
+  await expect(page.locator('#signup-title')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(position, 0);
