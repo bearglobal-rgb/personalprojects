@@ -96,8 +96,7 @@ function placeList() {
   list.style.width = width + 'px';
   const below = bottom - field.bottom - 10;
   const above = field.top - top - 10;
-  // Device diagnostic: keep the following question exposed when the menu fits above.
-  const openAbove = above >= list.scrollHeight + 2 || above > below;
+  const openAbove = below < list.scrollHeight + 2 && above > below;
   list.style.maxHeight = Math.max(0, openAbove ? above : below) + 'px';
   list.style.top = (openAbove ? field.top - list.offsetHeight - 4 : field.bottom + 4) + 'px';
   return true;
