@@ -1,0 +1,164 @@
+@import "./application.css";
+
+/* Loaded only by the Black application. */
+.application-intro { position: static; }
+@media (min-width: 1024px) {
+  .application-intro[data-fits] { position: sticky; }
+}
+.application-intro h1 { margin-top: 16px; }
+.application-lead { margin-top: 18px; }
+.admissions-details, .admissions-eligibility, .application-process {
+  margin-top: 26px;
+  text-align: left;
+}
+.admissions-details dl, .admissions-eligibility ul { margin-top: 12px; }
+.admissions-details dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 8px;
+  font-size: 14px;
+}
+.admissions-details dl > div + div { border-top: 1px solid var(--color-line); }
+.admissions-details dt, .admissions-eligibility li { color: var(--color-body); }
+.admissions-eligibility li { align-items: baseline; font-size: 14px; line-height: 1.6; }
+.admissions-eligibility li + li { margin-top: 8px; }
+.application-process { padding-top: 0; border: 0; }
+.application-process h2.application-eyebrow {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 10px;
+}
+.application-process ol { grid-template-columns: 1fr; margin-top: 14px; gap: 12px; }
+.application-process li { display: flex; }
+.application-process h3 { font: 20px/1.25 var(--font-serif); }
+.application-process li p { margin-top: 2px; font-size: 13px; }
+.application-process-note { margin-top: 16px; }
+.application-panel > h2 { margin: 0; }
+.application-required-note { margin-top: 8px; }
+.application-panel fieldset.english-level { margin: 0; }
+.english-level legend {
+  padding: 0;
+  border: 0;
+  font: 14px/1.6 var(--font-sans);
+}
+.level-options { display: grid; gap: 8px; margin-top: 10px; }
+.level-options label {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--color-void);
+  border: 1px solid var(--color-line);
+  color: var(--color-body);
+  font-size: 15px;
+  line-height: 1.55;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.level-options input {
+  align-self: flex-start;
+  appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: .22em;
+  border: 1px solid var(--color-mute);
+  border-radius: 50%;
+}
+.level-options input:checked { border-color: var(--color-ink); background: radial-gradient(circle, var(--color-ink) 0 4px, transparent 5px); }
+.level-options label:has(:checked) { background: #191815; border-color: var(--color-mute); color: var(--color-ink); }
+.level-options label:has(:focus-visible) { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+@media (hover: hover) {
+  .level-options label:hover { border-color: var(--color-mute); }
+}
+.ack-control { position: relative; flex: none; display: inline-flex; align-self: flex-start; margin-top: 2px; }
+.ack-control input {
+  appearance: none;
+  margin: 0;
+  border-radius: 4px;
+  border: 1px solid var(--color-mute);
+  background: var(--color-void);
+  cursor: pointer;
+}
+.ack-control input:checked { background: var(--color-ink); border-color: var(--color-ink); }
+.ack-control svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ack-control path {
+  fill: none;
+  stroke: var(--color-void);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset .17s ease-out;
+}
+.ack-control :checked + svg path { stroke-dashoffset: 0; }
+.application-field select[hidden] { display: none; }
+.availability-trigger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-mute);
+  background: var(--color-void);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+}
+.availability-trigger::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: -4px 4px 0 0;
+  border: solid var(--color-body);
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+.availability-list {
+  position: fixed;
+  z-index: 60;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border: 1px solid var(--color-mute);
+  border-radius: 6px;
+  background: var(--color-panel);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .12s, visibility 0s .12s;
+}
+.availability-list[data-open] { opacity: 1; visibility: visible; transition-delay: 0s; }
+.availability-list [role=option] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.availability-list [data-active], .availability-list [role=option]:hover { background: #25231f; }
+.availability-list [aria-selected=true]::after { content: '✓' / ''; }
+.availability-error { margin-top: 6px; color: var(--color-body); font-size: 13px; }
+@media (max-width: 1023px) {
+  .application-intro { text-align: center; }
+  .application-layout { gap: 28px; padding-top: 32px; }
+  .admissions-details, .admissions-eligibility, .application-process { margin-top: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .level-options label, .ack-control path, .availability-list { transition: none; }
+}
+@media (forced-colors: active) {
+  .level-options input, .ack-control input { appearance: auto; }
+  .ack-control svg { display: none; }
+  .availability-list [data-active] { outline: 1px solid Highlight; outline-offset: -2px; }
+}

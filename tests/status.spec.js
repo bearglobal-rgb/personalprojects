@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
 
-test('application links to an explicitly labeled status preview without submitting', async ({ page }) => {
+test('production application omits the development link and status examples remain directly testable', async ({ page }) => {
   const posts = [];
   page.on('request', request => { if (request.method() !== 'GET') posts.push(request.url()); });
   await page.goto('/apply/');
-  await page.getByLabel('Your name', { exact: true }).fill('Preview Visitor');
-  await page.getByRole('link', { name: 'Preview the status page' }).click();
+  await page.getByLabel('Full name', { exact: true }).fill('Preview Visitor');
+  await expect(page.getByRole('link', { name: 'Preview the status page' })).toHaveCount(0);
+  await page.goto('/status/?preview=received');
   await expect(page).toHaveURL(/\/status\/\?preview=received$/);
   await expect(page.locator('.status-preview')).toContainText('not live decisions');
   await expect(page.locator('#status-heading')).toHaveText('Application received.');

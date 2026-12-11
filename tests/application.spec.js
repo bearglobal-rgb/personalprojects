@@ -24,13 +24,17 @@ test('application preview has labeled fields, no payment links, and cannot submi
     if (request.method() !== 'GET' || request.url().includes('preview-test%40') || request.url().includes('preview-test@')) sent.push(request.url());
   });
   await page.goto('/apply/');
-  await page.getByLabel('Your name', { exact: true }).fill('Preview Test');
+  await page.getByLabel('Full name', { exact: true }).fill('Preview Test');
   await page.getByLabel('Email address', { exact: true }).fill('preview-test@example.com');
-  await page.getByLabel('Where are you with English right now?').selectOption('intermediate');
-  await page.getByLabel('What do you want English to make possible?').fill('Lead meetings in English with confidence.');
-  await page.getByLabel('What keeps you stuck right now?').fill('I hesitate when I need to answer quickly.');
-  await page.getByLabel('How much time can you consistently dedicate each day?').selectOption('1-2-hours');
-  await page.getByLabel('I understand that Black is a paid cohort').check();
+  await page.getByRole('radio', { name: 'I understand English reasonably well but struggle to hold a conversation.' }).check();
+  await page.getByLabel('Why do you want to master English?').fill('Lead meetings in English with confidence.');
+  await page.getByLabel('What are your biggest challenges with English right now?').fill('I hesitate when I need to answer quickly.');
+  await page.getByRole('combobox').click();
+  await page.getByRole('option', { name: '1 to under 2 hours' }).click();
+  await page.getByLabel('Why do you want to join Swan Academy Black?').fill('I want direct feedback.');
+  await page.getByLabel('I understand that the program fee is $750 USD').check();
+  expect(await page.locator('form').evaluate(form => form.checkValidity())).toBe(true);
+  expect(await page.locator('form').evaluate(form => new FormData(form).get('dailyTime'))).toBe('1-2-hours');
   await expect(page.getByRole('button', { name: 'Submit application' })).toBeDisabled();
   await expect(page.locator('#application-status')).toContainText('Nothing is submitted');
   await page.getByLabel('Email address', { exact: true }).press('Enter');
@@ -50,7 +54,7 @@ test('application keeps branded styling and usable fields across screen sizes', 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator('.brand-monogram').first()).toHaveCSS('background-color', 'rgb(244, 239, 230)');
     await expect(page.locator('h1')).toHaveCSS('color', 'rgb(248, 245, 239)');
-    for (const field of await page.locator('.application-field input, select, textarea').all()) {
+    for (const field of await page.locator('.application-field input, .availability-trigger, textarea').all()) {
       await expect(field).toHaveCSS('font-size', '16px');
       const bounds = await field.boundingBox();
       expect(bounds.x).toBeGreaterThanOrEqual(0);
@@ -63,10 +67,67 @@ test('application keeps branded styling and usable fields across screen sizes', 
     }));
     if (width < 1024) expect(layout.panel).toBeGreaterThan(layout.intro);
   }
-  await page.getByLabel('Your name', { exact: true }).focus();
+  await page.getByLabel('Full name', { exact: true }).focus();
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Email address', { exact: true })).toBeFocused();
   await expect(page.getByLabel('Email address', { exact: true })).toHaveCSS('outline-style', 'solid');
+});
+
+test('availability supports keyboard selection, dismissal, validation and viewport changes', async ({ page }) => {
+  await page.goto('/apply/');
+  const combo = page.getByRole('combobox');
+  const options = page.getByRole('option');
+  const select = page.locator('#daily-time');
+  const radio = page.getByRole('radio');
+  await expect(radio).toHaveCount(5);
+  await expect(page.locator('input:checked')).toHaveCount(0);
+  await expect(combo).toHaveText('Select your daily availability');
+  await expect(combo).toHaveAttribute('aria-required', 'true');
+  expect(await select.evaluate(el => el.reportValidity())).toBe(false);
+  await expect(combo).toHaveAttribute('aria-invalid', 'true');
+  await combo.focus();
+  await combo.press('ArrowDown');
+  await expect(options).toHaveText([
+    'Less than 1 hour', '1 to under 2 hours', '2 to under 3 hours',
+    '3 to under 4 hours', '4 hours or more',
+  ]);
+  await combo.press('End');
+  await combo.press('Enter');
+  await expect(select).toHaveValue('4-plus-hours');
+  await expect(combo).toBeFocused();
+  await combo.press('Home');
+  await combo.press('Escape');
+  await expect(select).toHaveValue('4-plus-hours');
+  await combo.click();
+  await expect(page.getByRole('option', { selected: true })).toHaveText('4 hours or more');
+  await combo.press('2');
+  await combo.press('Tab');
+  await expect(select).toHaveValue('2-3-hours');
+  await expect(page.getByLabel('Why do you want to join Swan Academy Black?')).toBeFocused();
+  await combo.click();
+  await page.locator('#join-black').click();
+  await expect(combo).toHaveAttribute('aria-expanded', 'false');
+  await radio.nth(0).check();
+  await radio.nth(1).check();
+  await expect(page.locator('input[type=radio]:checked')).toHaveCount(1);
+  await page.getByLabel('Full name', { exact: true }).fill('Preview');
+  await page.setViewportSize({ width: 390, height: 310 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await combo.click();
+  const popup = page.getByRole('listbox');
+  await expect(popup).toBeVisible();
+  const bounds = await popup.boundingBox();
+  expect(bounds.y).toBeGreaterThanOrEqual(0);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(310);
+  await options.first().click();
+  await expect(combo).toHaveText('Less than 1 hour');
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Preview');
+  await expect(radio.nth(1)).toBeChecked();
+  const checkbox = page.getByRole('checkbox');
+  await checkbox.check();
+  await expect(page.locator('.ack-control path')).toHaveCSS('stroke-dashoffset', '0px');
+  await expect(page.locator('.ack-control path')).toHaveCSS('transition-duration', '0s');
+  await expect(checkbox).toBeChecked();
 });
 
 test('preview remains non-submittable with JavaScript disabled', async ({ browser, baseURL }) => {
@@ -76,7 +137,7 @@ test('preview remains non-submittable with JavaScript disabled', async ({ browse
     const posts = [];
     page.on('request', request => { if (request.method() !== 'GET') posts.push(request.url()); });
     await page.goto(`${baseURL}/apply/`);
-    await page.getByLabel('Your name', { exact: true }).fill('Preview Test');
+    await page.getByLabel('Full name', { exact: true }).fill('Preview Test');
     await page.getByLabel('Email address', { exact: true }).fill('preview-test@example.com');
     await page.getByLabel('Email address', { exact: true }).press('Enter');
     await expect(page.getByRole('button', { name: 'Submit application' })).toBeDisabled();
