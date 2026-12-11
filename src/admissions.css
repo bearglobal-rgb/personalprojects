@@ -97,24 +97,6 @@
 }
 .ack-control :checked + svg path { stroke-dashoffset: 0; }
 .application-field select[hidden] { display: none; }
-/* Match the custom trigger's wrapped height while the native picker is on trial. */
-[data-native-availability] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 24px;
-  margin-top: 10px;
-}
-[data-native-availability]::before {
-  content: attr(data-native-availability);
-  visibility: hidden;
-  grid-area: 1 / 1;
-  padding: 13px;
-  font-size: 16px;
-  line-height: 1.5;
-}
-.application-field [data-native-availability] select {
-  grid-area: 1 / 1 / 2 / -1;
-  margin-top: 0;
-}
 .availability-trigger {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

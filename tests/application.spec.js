@@ -29,10 +29,8 @@ test('application preview has labeled fields, no payment links, and cannot submi
   await page.getByRole('radio', { name: 'I understand English reasonably well but struggle to hold a conversation.' }).check();
   await page.getByLabel('Why do you want to master English?').fill('Lead meetings in English with confidence.');
   await page.getByLabel('What are your biggest challenges with English right now?').fill('I hesitate when I need to answer quickly.');
-  const availability = page.getByRole('combobox', { name: 'How much time can you dedicate exclusively to English each day?' });
-  expect(await availability.evaluate(el => el instanceof HTMLSelectElement && el.required && el.validity.valueMissing)).toBe(true);
-  await expect(page.locator('.availability-trigger, .availability-list')).toHaveCount(0);
-  await availability.selectOption({ label: '1 to under 2 hours' });
+  await page.getByRole('combobox').click();
+  await page.getByRole('option', { name: '1 to under 2 hours' }).click();
   await page.getByLabel('Why do you want to join Swan Academy Black?').fill('I want direct feedback.');
   await page.getByLabel('I understand that the program fee is $750 USD').check();
   expect(await page.locator('form').evaluate(form => form.checkValidity())).toBe(true);
@@ -56,7 +54,7 @@ test('application keeps branded styling and usable fields across screen sizes', 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator('.brand-monogram').first()).toHaveCSS('background-color', 'rgb(244, 239, 230)');
     await expect(page.locator('h1')).toHaveCSS('color', 'rgb(248, 245, 239)');
-    for (const field of await page.locator('.application-field input, #daily-time, textarea').all()) {
+    for (const field of await page.locator('.application-field input, .availability-trigger, textarea').all()) {
       await expect(field).toHaveCSS('font-size', '16px');
       const bounds = await field.boundingBox();
       expect(bounds.x).toBeGreaterThanOrEqual(0);
@@ -75,17 +73,8 @@ test('application keeps branded styling and usable fields across screen sizes', 
   await expect(page.getByLabel('Email address', { exact: true })).toHaveCSS('outline-style', 'solid');
 });
 
-async function openCustomAvailabilityForTest(page) {
-  await page.route('**/apply/', async route => {
-    const response = await route.fetch();
-    const body = (await response.text()).replace(/ data-native-availability="[^"]*"/, '');
-    await route.fulfill({ response, body });
-  });
-  await page.goto('/apply/');
-}
-
 test('availability supports keyboard selection, dismissal, validation and viewport changes', async ({ page }) => {
-  await openCustomAvailabilityForTest(page);
+  await page.goto('/apply/');
   const combo = page.getByRole('combobox');
   const options = page.getByRole('option');
   const select = page.locator('#daily-time');
@@ -143,7 +132,7 @@ test('availability supports keyboard selection, dismissal, validation and viewpo
 
 test('a visible availability field keeps the following question stationary', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: testInfo.project.name === 'mobile' ? 320 : 1440, height: 520 });
-  await openCustomAvailabilityForTest(page);
+  await page.goto('/apply/');
   await page.evaluate(() => document.fonts.ready);
   const combo = page.getByRole('combobox');
   await combo.evaluate(el => {
