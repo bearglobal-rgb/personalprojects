@@ -144,6 +144,12 @@
   visibility: hidden;
   transition: opacity .12s, visibility 0s .12s;
 }
+.availability-list[popover] {
+  inset: auto;
+  margin: 0;
+  height: auto;
+  color: inherit;
+}
 .availability-list[data-open] { opacity: 1; visibility: visible; transition-delay: 0s; }
 .availability-list [role=option] {
   display: flex;
