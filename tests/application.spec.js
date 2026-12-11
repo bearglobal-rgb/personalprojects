@@ -130,6 +130,26 @@ test('availability supports keyboard selection, dismissal, validation and viewpo
   await expect(checkbox).toBeChecked();
 });
 
+test('a visible availability field keeps the following question stationary', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: testInfo.project.name === 'mobile' ? 320 : 1440, height: 520 });
+  await page.goto('/apply/');
+  await page.evaluate(() => document.fonts.ready);
+  const combo = page.getByRole('combobox');
+  await combo.evaluate(el => {
+    el.focus({ preventScroll: true });
+    const headerBottom = document.querySelector('.site-header').getBoundingClientRect().bottom;
+    window.scrollBy({ top: el.getBoundingClientRect().top - headerBottom - 4, behavior: 'instant' });
+  });
+  const positions = () => page.locator('[for="join-black"], #join-black').evaluateAll(elements =>
+    elements.map(element => element.getBoundingClientRect().top));
+  const original = await positions();
+  for (const key of ['ArrowDown', 'End', 'Enter', 'Home', 'Enter', 'ArrowDown', 'Escape']) {
+    await combo.press(key);
+    expect(await positions()).toEqual(original);
+  }
+  await expect(combo).toHaveText('Less than 1 hour');
+});
+
 test('preview remains non-submittable with JavaScript disabled', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   try {

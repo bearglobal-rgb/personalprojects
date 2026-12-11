@@ -98,8 +98,8 @@
 .ack-control :checked + svg path { stroke-dashoffset: 0; }
 .application-field select[hidden] { display: none; }
 .availability-trigger {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -114,7 +114,14 @@
   text-align: left;
   cursor: pointer;
 }
+/* The placeholder reserves the field's original wrapped height across selections. */
+.availability-trigger::before {
+  content: attr(data-placeholder);
+  visibility: hidden;
+}
+.availability-trigger::before, .availability-trigger > span { grid-area: 1 / 1; }
 .availability-trigger::after {
+  grid-area: 1 / 2;
   content: '';
   flex: none;
   width: 8px;

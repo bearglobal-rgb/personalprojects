@@ -27,6 +27,9 @@ const label = select.labels[0];
 const trigger = document.createElement('button');
 trigger.type = 'button';
 trigger.className = 'availability-trigger';
+trigger.dataset.placeholder = select.options[0].text;
+const displayedValue = document.createElement('span');
+trigger.append(displayedValue);
 trigger.id = 'availability-trigger';
 trigger.setAttribute('role', 'combobox');
 trigger.setAttribute('aria-haspopup', 'listbox');
@@ -66,7 +69,7 @@ let lastTyped = 0;
 const isOpen = () => list.hasAttribute('data-open');
 
 function reflectValue() {
-  trigger.textContent = select.selectedOptions[0]?.text ?? select.options[0].text;
+  displayedValue.textContent = select.selectedOptions[0]?.text ?? select.options[0].text;
   items.forEach((item, index) => item.setAttribute('aria-selected', String(choices[index].selected)));
   if (select.validity.valid) {
     error.hidden = true;
@@ -84,10 +87,7 @@ function placeList() {
   const viewport = window.visualViewport;
   const top = Math.max(viewport?.offsetTop ?? 0, document.querySelector('.site-header').getBoundingClientRect().bottom);
   const bottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight);
-  if (field.bottom <= top || field.top >= bottom) {
-    closeList();
-    return;
-  }
+  if (field.bottom <= top || field.top >= bottom) return false;
   const viewportLeft = viewport?.offsetLeft ?? 0;
   const viewportWidth = viewport?.width ?? document.documentElement.clientWidth;
   const width = Math.min(field.width, viewportWidth - 16);
@@ -99,6 +99,7 @@ function placeList() {
   const openAbove = below < list.scrollHeight + 2 && above > below;
   list.style.maxHeight = Math.max(0, openAbove ? above : below) + 'px';
   list.style.top = (openAbove ? field.top - list.offsetHeight - 4 : field.bottom + 4) + 'px';
+  return true;
 }
 
 function highlight(index) {
@@ -113,22 +114,23 @@ function highlight(index) {
 }
 
 function openList() {
-  // A keyboard user can activate the field while the page is still scrolling to it.
-  trigger.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  if (!placeList()) {
+    // Keyboard activation can precede the browser's scroll to a newly focused field.
+    trigger.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    if (!placeList()) return;
+  }
   list.inert = false;
   list.setAttribute('data-open', '');
   trigger.setAttribute('aria-expanded', 'true');
-  placeList();
-  if (!isOpen()) return;
   highlight(choices.findIndex(choice => choice.selected));
-  window.addEventListener('resize', placeList);
-  document.addEventListener('scroll', onPageScroll, true);
-  window.visualViewport?.addEventListener('resize', placeList);
-  window.visualViewport?.addEventListener('scroll', placeList);
+  window.addEventListener('resize', updateListPosition);
+  document.addEventListener('scroll', updateListPosition, true);
+  window.visualViewport?.addEventListener('resize', updateListPosition);
+  window.visualViewport?.addEventListener('scroll', updateListPosition);
 }
 
-function onPageScroll(event) {
-  if (event.target !== list) placeList();
+function updateListPosition(event) {
+  if (event.target !== list && !placeList()) closeList();
 }
 
 function closeList() {
@@ -136,10 +138,10 @@ function closeList() {
   list.removeAttribute('data-open');
   trigger.setAttribute('aria-expanded', 'false');
   trigger.removeAttribute('aria-activedescendant');
-  window.removeEventListener('resize', placeList);
-  document.removeEventListener('scroll', onPageScroll, true);
-  window.visualViewport?.removeEventListener('resize', placeList);
-  window.visualViewport?.removeEventListener('scroll', placeList);
+  window.removeEventListener('resize', updateListPosition);
+  document.removeEventListener('scroll', updateListPosition, true);
+  window.visualViewport?.removeEventListener('resize', updateListPosition);
+  window.visualViewport?.removeEventListener('scroll', updateListPosition);
   search = '';
 }
 function choose(index) {
