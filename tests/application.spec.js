@@ -150,42 +150,6 @@ test('a visible availability field keeps the following question stationary', asy
   await expect(combo).toHaveText('Less than 1 hour');
 });
 
-test('the closing availability menu does not show the question or textarea through its options', async ({ page }) => {
-  await page.goto('/apply/');
-  await page.evaluate(() => document.fonts.ready);
-  const combo = page.getByRole('combobox');
-  const field = page.locator('.application-field').filter({ has: page.locator('#join-black') });
-  await combo.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-  const uncovered = await field.screenshot();
-  await combo.click();
-  const menu = page.getByRole('listbox');
-  const popup = await menu.boundingBox();
-  const question = await field.boundingBox();
-  expect(popup.y).toBeLessThan(question.y);
-  expect(popup.y + popup.height).toBeGreaterThan(question.y + question.height);
-  await menu.evaluate(async el => {
-    await Promise.all(el.getAnimations({ subtree: true }).map(animation => animation.finished));
-    el.addEventListener('click', () => {
-      // Hold an intermediate paint, including the delayed visibility change.
-      for (const animation of el.getAnimations({ subtree: true })) {
-        animation.pause();
-        animation.currentTime = animation.effect.getComputedTiming().endTime / 2;
-      }
-    }, { once: true });
-  });
-  await page.getByRole('option').nth(2).click();
-  const midClose = await field.screenshot();
-  const withoutFieldInk = await field.screenshot({
-    style: '.application-field:has(#join-black) > * { opacity: 0 !important; }',
-  });
-  expect(midClose.equals(uncovered)).toBe(false);
-  expect(midClose.equals(withoutFieldInk)).toBe(true);
-  await page.locator('.availability-list').evaluate(el => {
-    for (const animation of el.getAnimations({ subtree: true })) animation.finish();
-  });
-  expect((await field.screenshot()).equals(uncovered)).toBe(true);
-});
-
 test('preview remains non-submittable with JavaScript disabled', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   try {

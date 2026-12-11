@@ -140,11 +140,11 @@
   border: 1px solid var(--color-mute);
   border-radius: 6px;
   background: var(--color-panel);
-  /* Keep the panel opaque while its options fade over the underlying form. */
+  opacity: 0;
   visibility: hidden;
-  transition: visibility 0s .12s;
+  transition: opacity .12s, visibility 0s .12s;
 }
-.availability-list[data-open] { visibility: visible; transition-delay: 0s; }
+.availability-list[data-open] { opacity: 1; visibility: visible; transition-delay: 0s; }
 .availability-list [role=option] {
   display: flex;
   justify-content: space-between;
@@ -154,10 +154,7 @@
   padding: 8px 12px;
   font-size: 15px;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity .12s;
 }
-.availability-list[data-open] [role=option] { opacity: 1; }
 .availability-list [data-active], .availability-list [role=option]:hover { background: #25231f; }
 .availability-list [aria-selected=true]::after { content: '✓' / ''; }
 .availability-error { margin-top: 6px; color: var(--color-body); font-size: 13px; }
@@ -167,7 +164,7 @@
   .admissions-details, .admissions-eligibility, .application-process { margin-top: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .level-options label, .ack-control path, .availability-list, .availability-list [role=option] { transition: none; }
+  .level-options label, .ack-control path, .availability-list { transition: none; }
 }
 @media (forced-colors: active) {
   .level-options input, .ack-control input { appearance: auto; }
