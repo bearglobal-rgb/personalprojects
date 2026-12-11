@@ -3,6 +3,7 @@
 /* Loaded only by the Black application. */
 .application-intro { position: static; }
 @media (min-width: 1024px) {
+  .application-layout { padding-top: 56px; }
   .application-intro[data-fits] { position: sticky; }
 }
 .application-intro h1 { margin-top: 16px; }
@@ -20,6 +21,7 @@
   font-size: 14px;
 }
 .admissions-details dl > div + div { border-top: 1px solid var(--color-line); }
+.admissions-details dd { text-align: right; }
 .admissions-details dt, .admissions-eligibility li { color: var(--color-body); }
 .admissions-eligibility li { align-items: baseline; font-size: 14px; line-height: 1.6; }
 .admissions-eligibility li + li { margin-top: 8px; }
