@@ -5,6 +5,15 @@ const toggle = nav.querySelector('button');
 const links = Array.from(nav.querySelectorAll('a'));
 const article = document.querySelector('.policy-copy');
 const headings = links.map(link => document.getElementById(link.hash.slice(1)).querySelector('h2'));
+// Measure just the number on the first line, even if the heading wraps.
+// Ranges follow font and layout changes without adding markup.
+const numbers = headings.map(heading => {
+  const text = heading.firstChild;
+  const range = document.createRange();
+  range.setStart(text, 0);
+  range.setEnd(text, text.data.indexOf('.'));
+  return range;
+});
 const indicator = document.createElement('span');
 indicator.className = 'legal-indicator';
 indicator.setAttribute('aria-hidden', 'true');
@@ -24,7 +33,7 @@ const scroller = pageScroller === window ? document.documentElement : pageScroll
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const fragmentIndex = () => links.findIndex(link => link.hash === location.hash);
 let destination = -1;
-let edgeScroll = null;
+let landedScroll = null;
 let clickedHash;
 let current;
 let frame;
@@ -44,7 +53,7 @@ function measureViewport() {
   layout.style.setProperty('--anchor-margin', (midpoint - parseFloat(scrollStyle.scrollPaddingTop)) + 'px');
 }
 
-function readingIndex(tops, line, scroll, end) {
+function indexAtOffset(tops, line, scroll, end) {
   if (scroll <= 0) return 0;
   if (scroll >= end - 1) return tops.length - 1;
   return Math.max(0, tops.findLastIndex(top => top <= line + 0.5));
@@ -75,12 +84,12 @@ function indicatorPosition(tops, scroll, end) {
   return { i, j, fraction };
 }
 
-function placeIndicator(tops, scroll, end, active) {
-  const { i, j, fraction } = reducedMotion.matches
-    ? { i: active, j: active, fraction: 0 }
-    : indicatorPosition(tops, scroll, end);
-  const start = links[i].getBoundingClientRect();
-  const finish = links[j].getBoundingClientRect();
+function placeIndicator(tops, scroll, end) {
+  // Reduced motion keeps the original discrete steps, also driven only by scroll.
+  const { i, j, fraction } = indicatorPosition(tops, scroll, end);
+  const step = reducedMotion.matches ? indexAtOffset(tops, midpoint, scroll, end) : null;
+  const start = links[step ?? i].getBoundingClientRect();
+  const finish = step === null ? links[j].getBoundingClientRect() : start;
   const origin = nav.getBoundingClientRect().top - nav.scrollTop;
   const top = start.top - origin + (finish.top - start.top) * fraction;
   const height = start.height + (finish.height - start.height) * fraction;
@@ -97,36 +106,53 @@ function placeIndicator(tops, scroll, end, active) {
   }
 }
 
+function desktopIndex(scroll, end) {
+  if (scroll <= 0) return 0;
+  if (end - scroll < 1) return numbers.length - 1;
+  // Both rectangles use viewport coordinates, including sticky positioning
+  // and any internal sidebar scroll. A fast frame can cross several numbers.
+  const bar = indicator.getBoundingClientRect();
+  const center = (bar.top + bar.bottom) / 2;
+  return Math.max(0, numbers.findLastIndex(number => {
+    const rect = number.getBoundingClientRect();
+    return (rect.top + rect.bottom) / 2 <= center;
+  }));
+}
+
 function updateSection() {
   frame = 0;
   const height = scroller.clientHeight;
   const end = Math.max(0, getPageScrollHeight() - height);
   const scroll = Math.max(0, Math.min(getPageScrollTop(), end));
   const tops = headings.map(heading => heading.getBoundingClientRect().top);
-  const line = desktop ? midpoint : marker;
-  let index = readingIndex(tops, line, scroll, end);
+  if (desktop) {
+    const bottom = article.getBoundingClientRect().bottom;
+    const room = bottom < height ? Math.max(88, Math.floor(bottom - marker)) + 'px' : '';
+    if (nav.style.getPropertyValue('--article-room') !== room) nav.style.setProperty('--article-room', room);
+    placeIndicator(tops, scroll, end);
+  }
+  let index = desktop ? desktopIndex(scroll, end) : indexAtOffset(tops, marker, scroll, end);
 
-  // During a native jump, skip intervening labels. A target clamped at
-  // either edge keeps priority only until the scroll position changes.
-  if (edgeScroll !== null && scroll !== edgeScroll) resumeReading();
+  // An explicit jump highlights its destination. Release it on the first
+  // movement away from the landing point, even without an input event.
+  if (landedScroll !== null && scroll !== landedScroll) resumeReading();
   if (destination >= 0) {
-    const distance = tops[destination] - line;
+    const distance = tops[destination] - (desktop ? midpoint : marker);
     const clamped = (scroll <= 0 && distance < 0) || (scroll >= end - 1 && distance > 0);
     if (desktop || clamped) index = destination;
-    if (clamped) edgeScroll = scroll;
+    if (clamped || (desktop && Math.abs(distance) <= 0.5)) landedScroll = scroll;
     else if (Math.abs(distance) <= 0.5) resumeReading();
   }
 
+  highlight(index);
+}
+
+function highlight(index) {
   if (current !== links[index]) {
     current?.removeAttribute('aria-current');
     current = links[index];
     current.setAttribute('aria-current', 'location');
   }
-  if (!desktop) return;
-  const bottom = article.getBoundingClientRect().bottom;
-  const room = bottom < height ? Math.max(88, Math.floor(bottom - marker)) + 'px' : '';
-  if (nav.style.getPropertyValue('--article-room') !== room) nav.style.setProperty('--article-room', room);
-  placeIndicator(tops, scroll, end, index);
 }
 
 function scheduleUpdate() {
@@ -137,7 +163,7 @@ nav.addEventListener('click', event => {
   const link = event.target.closest('a');
   if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   toggle.setAttribute('aria-expanded', 'false');
-  edgeScroll = null;
+  landedScroll = null;
   destination = links.indexOf(link);
   clickedHash = desktop && location.hash !== link.hash ? link.hash : null;
   scheduleUpdate();
@@ -146,7 +172,7 @@ nav.addEventListener('click', event => {
 window.addEventListener('hashchange', () => {
   toggle.setAttribute('aria-expanded', 'false');
   if (clickedHash !== location.hash) {
-    edgeScroll = null;
+    landedScroll = null;
     destination = fragmentIndex();
     document.getElementById(location.hash.slice(1) || 'top')?.scrollIntoView({ block: 'start' });
   }
@@ -156,13 +182,19 @@ window.addEventListener('hashchange', () => {
 
 function resumeReading() {
   destination = -1;
-  edgeScroll = null;
+  landedScroll = null;
 }
 for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
   window.addEventListener(type, () => {
     if (desktop && destination >= 0) resumeReading();
   }, { passive: true });
 }
+// On short screens the sidebar can scroll on its own. Read its new
+// position without running the indicator's page-scroll positioning again.
+nav.addEventListener('scroll', () => {
+  if (!desktop || frame || destination >= 0) return;
+  highlight(desktopIndex(getPageScrollTop(), getPageScrollHeight() - scroller.clientHeight));
+}, { passive: true });
 reducedMotion.addEventListener('change', scheduleUpdate);
 pageScroller.addEventListener('scroll', scheduleUpdate, { passive: true });
 window.addEventListener('resize', () => {

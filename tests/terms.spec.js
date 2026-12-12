@@ -70,9 +70,14 @@ test('desktop section tracking follows scrolling, including the end and short wi
   await nav.locator('a[href="#payments"]').click();
   await expect(active).toHaveAttribute('href', '#payments');
   expect((await nav.boundingBox()).y).toBeGreaterThanOrEqual(128);
-  for (const id of ['content', 'current-website', 'black']) {
-    await page.locator('#' + id + ' h2').evaluate(h => scrollBy(0, h.getBoundingClientRect().top - 136));
-    await expect(active).toHaveAttribute('href', '#' + id);
+  // In a short window, heading 8 has already crossed the marker by
+  // the time heading 7 is at 136px. Check both sides of that boundary.
+  for (const [id, top, expected] of [
+    ['content', 220, 'content'], ['content', 136, 'links'],
+    ['current-website', 136, 'current-website'], ['black', 136, 'black'],
+  ]) {
+    await page.locator('#' + id + ' h2').evaluate((h, y) => scrollBy(0, h.getBoundingClientRect().top - y), top);
+    await expect(active).toHaveAttribute('href', '#' + expected);
   }
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   await expect(active).toHaveAttribute('href', '#updates');
@@ -114,28 +119,52 @@ test('compact navigation collapses before jumping and supports keyboard and hist
   await expect.poll(() => y('payments')).toBeCloseTo(144, 0);
 });
 
-test('desktop reading line works both ways and reaches the last headings in a tall window', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('desktop labels follow the rendered indicator center across headings in both directions', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/terms/');
   await page.evaluate(() => document.fonts.ready);
-  const active = page.locator('.legal-nav [aria-current="location"]');
-  const indicator = page.locator('.legal-indicator');
-  await expect(indicator).toHaveCSS('transition-duration', '0s');
-  const steps = ids.map(id => [id, 560]);
-  for (const [id, y] of [...steps, ...steps.slice(0, -1).reverse()]) {
-    await page.locator('#' + id + ' h2').evaluate((heading, offset) => {
-      scrollBy(0, heading.getBoundingClientRect().top - offset);
-    }, y);
-    await expect(active).toHaveAttribute('href', '#' + id);
-    const item = await active.boundingBox();
-    const line = await indicator.boundingBox();
-    expect(line.y).toBeCloseTo(item.y, 1);
-    expect(line.height).toBeCloseTo(item.height, 1);
-    expect(line.x + line.width).toBeCloseTo(item.x + item.width, 1);
+  const results = await page.evaluate(async () => {
+    const marker = document.querySelector('.legal-indicator');
+    const rows = [...document.querySelectorAll('.legal-nav a')];
+    const heights = rows.map(row => row.getBoundingClientRect().height);
+    const digits = [...document.querySelectorAll('article h2')].map(heading => {
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      range.setEnd(heading.firstChild, 1);
+      return range;
+    });
+    const center = element => {
+      const rect = element.getBoundingClientRect();
+      return rect.y + rect.height / 2;
+    };
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const samples = [];
+    async function sample(y) {
+      scrollTo({ top: y, behavior: 'instant' });
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const passed = digits.filter(digit => center(digit) <= center(marker)).length;
+      const active = rows.findIndex(row => row.hasAttribute('aria-current')) + 1;
+      const resized = rows.some((row, i) => row.getBoundingClientRect().height !== heights[i]);
+      samples.push({ active, expected: scrollY === max ? rows.length : Math.max(1, passed), resized });
+      return center(digits[2]) - center(marker);
+    }
+    // Find number 3's crossing with the moving line, then reverse by one pixel.
+    let low = 0, high = max;
+    while (high - low > 1) {
+      const y = Math.floor((low + high) / 2);
+      if (await sample(y) > 0) low = y;
+      else high = y;
+    }
+    for (const y of [low, high, low, high]) await sample(y);
+    const boundary = samples.slice(-4).map(s => s.active);
+    for (const y of [max, 0, max - 1, 0]) await sample(y);
+    return { boundary, samples };
+  });
+  expect(results.boundary).toEqual([2, 3, 2, 3]);
+  for (const sample of results.samples) {
+    expect(sample.active).toBe(sample.expected);
+    expect(sample.resized).toBe(false);
   }
-  await page.evaluate(() => scrollTo(0, 0));
-  await expect(active).toHaveAttribute('href', '#about');
 });
 
 test('desktop jumps glide directly to the selected item without highlighting intervening links', async ({ page }) => {
@@ -175,11 +204,11 @@ test('desktop jumps glide directly to the selected item without highlighting int
   await page.mouse.wheel(0, -30);
   await expect(nav.locator('[aria-current]')).toHaveAttribute('href', '#black');
   await expect(page).toHaveURL(/#payments$/);
-  await page.mouse.wheel(0, 60);
+  await page.mouse.wheel(0, 300);
   await expect(nav.locator('[aria-current]')).toHaveAttribute('href', '#payments');
 });
 
-test('the marker tracks individual scroll frames independently of the midpoint label', async ({ page }) => {
+test('the marker keeps interpolating through label changes on individual scroll frames', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/terms/');
   await page.evaluate(() => document.fonts.ready);
@@ -215,10 +244,11 @@ test('the marker tracks individual scroll frames independently of the midpoint l
     return frames;
   });
   for (const sample of samples) {
-    expect(sample.label).toBe('#black');
+    expect(['#free-system', '#black']).toContain(sample.label);
     expect(sample.top).toBeCloseTo(sample.expected, 1);
     expect(sample.height).toBeCloseTo(sample.expectedHeight, 1);
   }
+  expect(new Set(samples.map(s => s.label))).toEqual(new Set(['#free-system', '#black']));
   expect(new Set(samples.slice(0, 6).map(s => s.top)).size).toBe(6);
   expect(samples.at(-1)).toEqual(samples[0]);
 });
