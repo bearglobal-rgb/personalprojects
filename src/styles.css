@@ -155,6 +155,9 @@ body::after {
   background: var(--color-void);
   pointer-events: none;
 }
+/* Reserve matching gutters only on the active page scroller. */
+html { scrollbar-gutter: stable both-edges; }
+html.contained-scroll { scrollbar-gutter: auto; }
 .page-viewport { display: contents; }
 /* A stationary clipping boundary is applied by the browser during momentum
    scrolling; it never depends on a JavaScript scroll handler catching up. */
@@ -163,6 +166,7 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
 .contained-scroll body { padding-top: 0; }
 .contained-scroll .page-viewport {
   display: block;
+  scrollbar-gutter: stable both-edges;
   position: fixed;
   inset: 0;
   height: 100%;
@@ -488,7 +492,8 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
     /* Keep adjacent snap positions on whole CSS pixels. */
     flex-basis: round(88%, 1px);
     overflow: clip;
-    min-width: 0;
+    /* Preserve the compact preview width when both gutters take up space. */
+    min-width: min(100%, 233px);
     max-width: 22rem;
     scroll-snap-align: start;
   }
@@ -556,8 +561,6 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
 }
 
 @media (min-width: 768px) {
-  html { scrollbar-gutter: stable; }
-  html:has(#offers) { scrollbar-gutter: stable both-edges; }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: var(--color-void); }
   ::-webkit-scrollbar-thumb { background: #34332f; border-radius: 9999px; }
