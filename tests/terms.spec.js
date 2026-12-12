@@ -122,8 +122,7 @@ test('desktop reading line works both ways and reaches the last headings in a ta
   const active = page.locator('.legal-nav [aria-current="location"]');
   const indicator = page.locator('.legal-indicator');
   await expect(indicator).toHaveCSS('transition-duration', '0s');
-  const steps = ids.slice(0, -2).map(id => [id, 200]);
-  steps.push(['links', 380], ['updates', 0]);
+  const steps = ids.map(id => [id, 560]);
   for (const [id, y] of [...steps, ...steps.slice(0, -1).reverse()]) {
     await page.locator('#' + id + ' h2').evaluate((heading, offset) => {
       scrollBy(0, heading.getBoundingClientRect().top - offset);
@@ -147,7 +146,7 @@ test('desktop jumps glide directly to the selected item without highlighting int
   const indicator = nav.locator('.legal-indicator');
   await expect(indicator).toHaveCount(1);
   await expect(indicator).toHaveCSS('width', '1px');
-  await expect(indicator).toHaveCSS('transition-duration', '0.22s, 0.22s');
+  await expect(indicator).toHaveCSS('transition-duration', '0s');
   await nav.evaluate(el => {
     window.changes = [];
     const observer = new MutationObserver(records => {
@@ -157,17 +156,69 @@ test('desktop jumps glide directly to the selected item without highlighting int
     });
     observer.observe(el, { attributeFilter: ['aria-current'], attributeOldValue: true, subtree: true });
   });
-  const jumps = ['content', 'payments', 'black'];
+  const jumps = ['content', 'payments', 'black', 'payments'];
   for (const id of jumps) {
     const link = nav.locator('a[href="#' + id + '"]');
     await link.click();
-    await expect.poll(async () => Math.round((await page.locator('#' + id + ' h2').boundingBox()).y)).toBe(144);
+    await expect.poll(async () => Math.round((await page.locator('#' + id + ' h2').boundingBox()).y)).toBe(604);
     await expect(link).toHaveAttribute('aria-current', 'location');
     await expect.poll(async () => {
       const line = await indicator.boundingBox();
       const item = await link.boundingBox();
-      return Math.abs(line.y - item.y) + Math.abs(line.height - item.height);
-    }).toBeLessThan(0.1);
+      // Native fragment offsets round to a device pixel. The interpolated
+      // geometry keeps the resulting subpixel position and height.
+      return Math.max(Math.abs(line.y - item.y), Math.abs(line.height - item.height));
+    }).toBeLessThan(0.25);
   }
   expect(await page.evaluate(() => window.changes)).toEqual(jumps.map(id => '#' + id));
+  await page.mouse.move(950, 600);
+  await page.mouse.wheel(0, -30);
+  await expect(nav.locator('[aria-current]')).toHaveAttribute('href', '#black');
+  await expect(page).toHaveURL(/#payments$/);
+  await page.mouse.wheel(0, 60);
+  await expect(nav.locator('[aria-current]')).toHaveAttribute('href', '#payments');
+});
+
+test('the marker tracks individual scroll frames independently of the midpoint label', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/terms/');
+  await page.evaluate(() => document.fonts.ready);
+  const samples = await page.evaluate(async () => {
+    const nav = document.querySelector('.legal-nav');
+    const marker = nav.querySelector('.legal-indicator');
+    const heading = document.querySelector('#black-heading');
+    const next = document.querySelector('#payments-heading');
+    const a = nav.querySelector('[href="#black"]');
+    const b = nav.querySelector('[href="#payments"]');
+    const mid = (innerHeight + parseFloat(getComputedStyle(document.body, '::before').height)) / 2;
+    const start = Math.round(heading.getBoundingClientRect().top + scrollY - mid);
+    const frames = [];
+    for (const offset of [20, 21, 22, 23, 24, 25, 140, 300, 470, 300, 140, 25, 24, 23, 22, 21, 20]) {
+      // Sample after the page's scroll handler schedules its frame.
+      await new Promise(resolve => {
+        window.addEventListener('scroll', () => requestAnimationFrame(resolve), { once: true });
+        scrollTo({ top: start + offset, behavior: 'instant' });
+      });
+      const from = a.getBoundingClientRect();
+      const to = b.getBoundingClientRect();
+      const bar = marker.getBoundingClientRect();
+      const y = heading.getBoundingClientRect().top;
+      const t = (mid - y) / (next.getBoundingClientRect().top - y);
+      frames.push({
+        label: nav.querySelector('[aria-current]').hash,
+        top: bar.top,
+        expected: from.top + t * (to.top - from.top),
+        height: bar.height,
+        expectedHeight: from.height + t * (to.height - from.height),
+      });
+    }
+    return frames;
+  });
+  for (const sample of samples) {
+    expect(sample.label).toBe('#black');
+    expect(sample.top).toBeCloseTo(sample.expected, 1);
+    expect(sample.height).toBeCloseTo(sample.expectedHeight, 1);
+  }
+  expect(new Set(samples.slice(0, 6).map(s => s.top)).size).toBe(6);
+  expect(samples.at(-1)).toEqual(samples[0]);
 });

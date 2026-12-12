@@ -19,129 +19,161 @@ nav.addEventListener('keydown', event => {
   }
 });
 
+const layout = document.querySelector('.legal-layout');
+const scroller = pageScroller === window ? document.documentElement : pageScroller;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const fragmentIndex = () => links.findIndex(link => link.hash === location.hash);
-let requested = fragmentIndex();
-let landed = false;
+let destination = -1;
+let edgeScroll = null;
+let clickedHash;
 let current;
-let wasAtEnd = false;
+let frame;
+let desktop;
+let marker;
+let midpoint;
 
-// Use the same reading line in either direction, one fifth of the way into
-// the unobscured area. Keep it inside even the shortest anchored section.
-function readingIndex(positions, marker, height, scrollTop, maxScroll) {
-  if (scrollTop <= 0) return 0;
-  if (scrollTop >= maxScroll - 1) return links.length - 1;
-  const available = height - marker;
-  const gaps = positions.slice(1).map((top, i) => top - positions[i]);
-  const line = marker + Math.min(available / 5, Math.min(...gaps) * 0.8);
-
-  // Tall windows can leave several headings below the line even at the
-  // bottom. Share the remaining travel after the last reachable anchor.
-  const remaining = maxScroll - scrollTop;
-  const lastReachable = positions.findLastIndex(top => top <= marker + remaining);
-  const travel = lastReachable < 0 ? maxScroll : remaining + marker - positions[lastReachable];
-  const count = links.length - 1 - lastReachable;
-  const interval = Math.min(available / 10, travel / Math.max(1, count));
-  return Math.max(0, positions.findLastIndex((top, index) =>
-    top <= line || remaining <= (links.length - 1 - index) * interval
-  ));
+// The fixed gradient extends beyond the monogram. Measure its real edge,
+// including any safe area, independently of the sticky sidebar's position.
+function measureViewport() {
+  const style = getComputedStyle(nav);
+  const scrollStyle = getComputedStyle(scroller);
+  desktop = style.position === 'sticky';
+  marker = parseFloat(style.top) + (pageScroller === window ? 0 : parseFloat(scrollStyle.paddingTop));
+  const fade = parseFloat(getComputedStyle(document.body, '::before').height);
+  midpoint = (fade + scroller.clientHeight) / 2;
+  layout.style.setProperty('--anchor-margin', (midpoint - parseFloat(scrollStyle.scrollPaddingTop)) + 'px');
 }
 
-function placeIndicator() {
-  if (!current || getComputedStyle(nav).position !== 'sticky') return;
-  const rect = current.getBoundingClientRect();
-  const top = rect.top - nav.getBoundingClientRect().top + nav.scrollTop;
+function readingIndex(tops, line, scroll, end) {
+  if (scroll <= 0) return 0;
+  if (scroll >= end - 1) return tops.length - 1;
+  return Math.max(0, tops.findLastIndex(top => top <= line + 0.5));
+}
+
+// Keep the indicator independent of the highlighted label. Every frame
+// samples the two real links bracketing the reading line, including wraps.
+function indicatorPosition(tops, scroll, end) {
+  const anchors = tops.map(top => scroll + top - midpoint);
+  const last = anchors.length - 1;
+  let position = scroll;
+
+  // The line may already be past the first heading at scroll zero, or
+  // never reach the last. Fit only the clipped edge segments to the page.
+  const firstVisible = anchors.find(y => y > 0 && y < end);
+  const lastVisible = anchors.findLast(y => y > 0 && y < end);
+  if (firstVisible === undefined) {
+    position = anchors[0] + (anchors[last] - anchors[0]) * scroll / Math.max(1, end);
+  } else if (anchors[0] < 0 && scroll < firstVisible) {
+    position = anchors[0] + (firstVisible - anchors[0]) * scroll / firstVisible;
+  } else if (anchors[last] > end && scroll > lastVisible) {
+    position = lastVisible + (anchors[last] - lastVisible) * (scroll - lastVisible) / (end - lastVisible);
+  }
+
+  const i = Math.max(0, anchors.findLastIndex(y => y <= position));
+  const j = Math.min(i + 1, last);
+  const fraction = i === j ? 0 : Math.max(0, (position - anchors[i]) / (anchors[j] - anchors[i]));
+  return { i, j, fraction };
+}
+
+function placeIndicator(tops, scroll, end, active) {
+  const { i, j, fraction } = reducedMotion.matches
+    ? { i: active, j: active, fraction: 0 }
+    : indicatorPosition(tops, scroll, end);
+  const start = links[i].getBoundingClientRect();
+  const finish = links[j].getBoundingClientRect();
+  const origin = nav.getBoundingClientRect().top - nav.scrollTop;
+  const top = start.top - origin + (finish.top - start.top) * fraction;
+  const height = start.height + (finish.height - start.height) * fraction;
   indicator.style.transform = 'translateY(' + top + 'px)';
-  indicator.style.height = rect.height + 'px';
-  // Insert at the initial position so only subsequent changes animate.
+  indicator.style.height = height + 'px';
   if (!indicator.isConnected) nav.append(indicator);
 
-  // Move only the sidebar's scrollport, never the document or keyboard focus.
+  // Keep the indicator visible within short sidebars without scrolling the page.
   if (nav.scrollHeight > nav.clientHeight && !nav.matches(':focus-within')) {
-    if (top < nav.scrollTop) nav.scrollTop = top;
-    else if (top + rect.height > nav.scrollTop + nav.clientHeight) {
-      nav.scrollTop = top + rect.height - nav.clientHeight;
+    if (top < nav.scrollTop) nav.scrollTop = Math.floor(top);
+    else if (top + height > nav.scrollTop + nav.clientHeight) {
+      nav.scrollTop = Math.ceil(top + height - nav.clientHeight);
     }
   }
 }
 
 function updateSection() {
-  const inset = pageScroller === window ? 0 : parseFloat(getComputedStyle(pageScroller).paddingTop);
-  const style = getComputedStyle(nav);
-  const desktop = style.position === 'sticky';
-  const marker = parseFloat(style.top) + inset;
-  const height = pageScroller === window ? innerHeight : pageScroller.clientHeight;
-  const scrollTop = getPageScrollTop();
-  const maxScroll = getPageScrollHeight() - height;
-  const atEnd = scrollTop >= maxScroll - 1;
-  const positions = headings.map(heading => heading.getBoundingClientRect().top);
+  frame = 0;
+  const height = scroller.clientHeight;
+  const end = Math.max(0, getPageScrollHeight() - height);
+  const scroll = Math.max(0, Math.min(getPageScrollTop(), end));
+  const tops = headings.map(heading => heading.getBoundingClientRect().top);
+  const line = desktop ? midpoint : marker;
+  let index = readingIndex(tops, line, scroll, end);
 
-  // An explicit fragment can share its landing position with the last
-  // section. Honor that choice only while the reader remains there.
-  const clamped = atEnd && positions[requested] >= marker - 1;
-  let index;
-  if (desktop) {
-    const onTarget = clamped || Math.abs(positions[requested] - marker) <= 1;
-    if (landed && !onTarget) requested = -1;
-    landed = onTarget;
-    index = requested >= 0 ? requested : readingIndex(positions, marker, height, scrollTop, maxScroll);
-  } else {
-    if (wasAtEnd && !atEnd) requested = -1;
-    index = atEnd ? (clamped ? requested : links.length - 1)
-      : Math.max(0, positions.findLastIndex(top => top <= marker + 1));
+  // During a native jump, skip intervening labels. A target clamped at
+  // either edge keeps priority only until the scroll position changes.
+  if (edgeScroll !== null && scroll !== edgeScroll) resumeReading();
+  if (destination >= 0) {
+    const distance = tops[destination] - line;
+    const clamped = (scroll <= 0 && distance < 0) || (scroll >= end - 1 && distance > 0);
+    if (desktop || clamped) index = destination;
+    if (clamped) edgeScroll = scroll;
+    else if (Math.abs(distance) <= 0.5) resumeReading();
   }
-  wasAtEnd = atEnd;
 
-  // As the footer comes into view, keep the scrollable sidebar below the fade.
-  const bottom = article.getBoundingClientRect().bottom;
-  const room = desktop && bottom < height ? Math.max(88, Math.floor(bottom - marker)) + 'px' : '';
-  if (nav.style.getPropertyValue('--article-room') !== room) nav.style.setProperty('--article-room', room);
   if (current !== links[index]) {
     current?.removeAttribute('aria-current');
     current = links[index];
     current.setAttribute('aria-current', 'location');
-    placeIndicator();
   }
+  if (!desktop) return;
+  const bottom = article.getBoundingClientRect().bottom;
+  const room = bottom < height ? Math.max(88, Math.floor(bottom - marker)) + 'px' : '';
+  if (nav.style.getPropertyValue('--article-room') !== room) nav.style.setProperty('--article-room', room);
+  placeIndicator(tops, scroll, end, index);
 }
 
-// Collapse before native fragment navigation measures the destination.
-// For desktop jumps, go directly to the requested label during smooth scroll.
-let clickedHash;
+function scheduleUpdate() {
+  if (!frame) frame = requestAnimationFrame(updateSection);
+}
+
 nav.addEventListener('click', event => {
   const link = event.target.closest('a');
   if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   toggle.setAttribute('aria-expanded', 'false');
-  requested = links.indexOf(link);
-  landed = false;
-  clickedHash = getComputedStyle(nav).position === 'sticky' && location.hash !== link.hash ? link.hash : null;
-  updateSection();
+  edgeScroll = null;
+  destination = links.indexOf(link);
+  clickedHash = desktop && location.hash !== link.hash ? link.hash : null;
+  scheduleUpdate();
 });
 
 window.addEventListener('hashchange', () => {
   toggle.setAttribute('aria-expanded', 'false');
-  requested = fragmentIndex();
-  landed = false;
-  // History traversal and the compact menu may restore a former offset.
-  // Don't start a second scroll for a native desktop link click.
   if (clickedHash !== location.hash) {
+    edgeScroll = null;
+    destination = fragmentIndex();
     document.getElementById(location.hash.slice(1) || 'top')?.scrollIntoView({ block: 'start' });
   }
   clickedHash = null;
-  updateSection();
+  scheduleUpdate();
 });
 
 function resumeReading() {
-  if (requested >= 0 && getComputedStyle(nav).position === 'sticky') requested = -1;
+  destination = -1;
+  edgeScroll = null;
 }
 for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
-  window.addEventListener(type, resumeReading, { passive: true });
+  window.addEventListener(type, () => {
+    if (desktop && destination >= 0) resumeReading();
+  }, { passive: true });
 }
-pageScroller.addEventListener('scroll', updateSection, { passive: true });
+reducedMotion.addEventListener('change', scheduleUpdate);
+pageScroller.addEventListener('scroll', scheduleUpdate, { passive: true });
 window.addEventListener('resize', () => {
   resumeReading();
-  updateSection();
+  measureViewport();
+  scheduleUpdate();
 });
-new ResizeObserver(updateSection).observe(document.querySelector('.legal-layout'));
-const geometry = new ResizeObserver(placeIndicator);
+const geometry = new ResizeObserver(scheduleUpdate);
+geometry.observe(layout);
 geometry.observe(nav);
 links.forEach(link => geometry.observe(link));
-updateSection();
+measureViewport();
+if (!desktop) destination = fragmentIndex();
+scheduleUpdate();

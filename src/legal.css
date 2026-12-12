@@ -1,5 +1,6 @@
 .legal-layout {
   --reading-top: calc(144px + var(--safe-area-top));
+  --anchor-margin: 48px;
   max-width: 1048px;
   margin: auto;
   padding: 56px 32px 0;
@@ -52,6 +53,10 @@
 .legal-nav button, .legal-top, .legal-indicator { display: none; }
 
 @media (min-width: 1024px) {
+  /* Land desktop fragments on the same reading line as manual scrolling.
+     The scrollport already contributes its own scroll-padding-top. */
+  .legal-layout .policy-copy :is(section, h2) { scroll-margin-top: var(--anchor-margin); }
+  .legal-layout .policy-copy section + section { scroll-margin-top: calc(var(--anchor-margin) - 33px); }
   .legal-nav a[aria-current] { border-color: transparent; }
   .legal-indicator {
     display: block;
@@ -64,7 +69,6 @@
   }
 }
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .legal-indicator { transition: transform 220ms ease, height 220ms ease; }
   .legal-nav a { transition: color 160ms ease; }
 }
 
