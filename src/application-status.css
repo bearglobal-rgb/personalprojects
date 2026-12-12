@@ -136,7 +136,10 @@
 .status-checkout .status-confirmation { font-size: 13px; }
 .status-checkout-preview { margin-top: 20px; color: var(--color-mute); font-size: 12px; line-height: 1.65; }
 .status-bottom { margin-top: 24px; text-align: center; color: var(--color-mute); font-size: 13px; line-height: 1.7; }
-.status-bottom a { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+.status-bottom a { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) {
+  .status-bottom a:hover { color: var(--color-ink); }
+}
 
 @media (max-width: 1023px) {
   .status-layout { padding-top: 32px; }
