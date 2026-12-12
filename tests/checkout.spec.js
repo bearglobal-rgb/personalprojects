@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('approved example links to checkout preview without enabling payment', async ({ page }) => {
   await page.goto('/status/?preview=approved');
-  await expect(page.getByRole('button', { name: 'Continue to checkout' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Complete enrollment' })).toBeDisabled();
   await page.getByRole('link', { name: 'Preview the checkout page' }).click();
   await expect(page).toHaveURL(/\/checkout\/$/);
   await expect(page.getByRole('heading', { name: 'Complete your enrollment.' })).toBeVisible();
@@ -12,7 +12,7 @@ test('approved example links to checkout preview without enabling payment', asyn
   await page.reload();
   await expect(page.getByRole('button', { name: 'Confirm & pay' })).toBeDisabled();
   await page.getByRole('link', { name: 'Back to status preview' }).click();
-  await expect(page.locator('#status-heading')).toHaveText('You’re invited to Black.');
+  await expect(page.locator('#status-heading')).toHaveText("You're invited to Swan Academy Black.");
   await page.getByRole('link', { name: 'Preview the checkout page' }).click();
   await page.getByRole('link', { name: 'Swan Academy — home', exact: true }).click();
   await expect(page).toHaveURL(/\/$/);

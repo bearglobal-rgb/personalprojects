@@ -1,15 +1,36 @@
+.status-layout { max-width: 800px; margin: auto; padding: 56px 32px 88px; }
 .status-intro { text-align: center; }
-.status-layout { max-width: 1152px; margin: auto; padding: 64px 32px 88px; }
-.status-intro h1 { margin-top: 22px; font-family: var(--font-serif); font-size: clamp(36px, 5vw, 52px); line-height: 1.15; letter-spacing: -.025em; }
-.status-intro > p:last-child { margin-top: 20px; color: var(--color-body); font-size: 16px; line-height: 1.7; }
-.status-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 32px; margin-top: 36px; padding: 20px 24px; border: 1px solid var(--color-line); border-radius: 12px; }
-.status-preview > div:first-child { flex: 1; min-width: 200px; }
-.status-preview-description { margin-top: 8px; color: var(--color-body); font-size: 13px; line-height: 1.65; }
-.status-preview-control { width: 220px; }
+.status-intro h1 { margin-top: 22px; font-family: var(--font-serif); font-size: clamp(36px, 5vw, 52px); line-height: 1.15; letter-spacing: -.025em; text-wrap: balance; }
+
+.status-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+  align-items: center;
+  gap: 16px 32px;
+  margin-top: 36px;
+  padding: 20px 24px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+}
+.status-preview-description { margin-top: 8px; color: var(--color-body); font-size: 13px; line-height: 1.65; text-wrap: pretty; }
+.status-preview-control { grid-column: -2 / -1; container-type: inline-size; }
 .status-preview-control label { display: block; margin-bottom: 8px; color: var(--color-ink); font-size: 12px; }
 .status-preview-control select { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--color-mute); border-radius: 0; background: var(--color-void); color: var(--color-ink); font: inherit; font-size: 16px; }
-.status-card { margin-top: 24px; padding: 36px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-panel); }
-.status-card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+@container (width < 16rem) {
+  .status-preview-control select { padding-inline: 5px 0; letter-spacing: -.02em; }
+}
+@container (width < 14rem) {
+  .status-preview-control select { font-size: clamp(13px, 7cqi, 16px); }
+}
+
+.status-card {
+  margin-top: 24px;
+  padding: 36px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-panel);
+  overflow-wrap: anywhere;
+}
 .status-badge { display: inline-flex; align-items: center; gap: 9px; padding: 7px 10px; border: 1px solid var(--color-line); color: var(--color-ink); font-size: 10px; line-height: 1.5; letter-spacing: .12em; text-transform: uppercase; }
 .status-badge::before { content: ''; flex-shrink: 0; width: 6px; height: 6px; border: 1px solid var(--color-mute); border-radius: 50%; }
 .status-card[data-status="under-review"] .status-badge::before { border-color: var(--color-ink); background: var(--color-ink); animation: status-review-pulse 2.8s ease-in-out infinite; }
@@ -20,39 +41,109 @@
 @media (prefers-reduced-motion: reduce) {
   .status-card[data-status="under-review"] .status-badge::before { animation: none; }
 }
-.status-card h2 { margin-top: 30px; font-family: var(--font-serif); font-size: 36px; line-height: 1.2; }
-.status-description { max-width: 580px; margin-top: 18px; color: var(--color-body); font-size: 16px; line-height: 1.7; white-space: pre-line; }
-.status-context { margin-top: 14px; color: var(--color-mute); font-size: 13px; line-height: 1.7; }
-.status-progress { --status-stage-width: 72px; display: flex; margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--color-line); }
-.status-progress li { position: relative; flex: 1; min-width: 0; color: var(--color-mute); }
-.status-stage-group { display: block; width: var(--status-stage-width); text-align: left; }
-.status-progress li:not(:first-child)::before { content: ''; position: absolute; top: 4px; right: 100%; width: calc(100% - 9px); height: 1px; background: var(--color-line); }
-.status-progress li[data-state="complete"]::before,
-.status-progress li[data-state="current"]::before { background: var(--color-mute); }
-.status-dot { display: block; width: 9px; height: 9px; border: 1px solid var(--color-mute); border-radius: 50%; background: var(--color-panel); }
-.status-progress li[data-state="complete"] .status-dot,
-.status-progress li[data-state="current"] .status-dot { border-color: var(--color-ink); background: var(--color-ink); }
-.status-progress li[data-state="current"] { color: var(--color-ink); }
-.status-stage-label { display: block; margin-top: 14px; font-size: 12px; }
-.status-stage-detail { display: block; margin-top: 5px; color: var(--color-mute); font-size: 11px; }
-.status-decision-note { margin-top: 30px; padding: 20px; border-left: 1px solid var(--color-mute); background: var(--color-void); }
+.status-card h2 { margin-top: 16px; font-family: var(--font-serif); font-size: 36px; line-height: 1.2; text-wrap: balance; }
+.status-card .headline-phrase { text-wrap: balance; }
+.status-description, .status-context, .status-section > p {
+  margin-top: 12px;
+  color: var(--color-body);
+  font-size: 16px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+.status-context { margin-top: 10px; }
+.status-decision-note { margin-top: 20px; padding: 20px; border-left: 1px solid var(--color-mute); background: var(--color-void); }
 .status-decision-note h3 { font-size: 13px; }
 .status-decision-note p { margin-top: 8px; color: var(--color-body); font-size: 14px; line-height: 1.7; }
-.status-checkout { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--color-line); }
-.status-payment-button { min-height: 50px; width: 100%; padding: 14px 20px; background: var(--color-ink); color: var(--color-void); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
-.status-payment-button:disabled { opacity: .55; cursor: default; }
-#status-payment-note { margin-top: 12px; color: var(--color-mute); font-size: 12px; line-height: 1.65; }
-.status-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px 32px; margin-top: 24px; }
-.status-bottom p { max-width: 440px; color: var(--color-mute); font-size: 12px; line-height: 1.7; }
-.status-bottom a { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--color-ink); font-size: 13px; }
+
+.status-progress, .status-section { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--color-line); }
+.status-progress {
+  --dot: 14px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.status-progress li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  color: var(--color-mute);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.status-progress li + li::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--dot) / 2);
+  right: 50%;
+  width: 100%;
+  height: 1px;
+  background: var(--color-line);
+}
+.status-progress li[data-state="complete"]::before,
+.status-progress li[data-state="current"]::before { background: var(--color-mute); }
+.status-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  border: 1px solid var(--color-mute);
+  border-radius: 50%;
+  background: var(--color-panel);
+}
+.status-progress [data-state="complete"] .status-dot { border-color: var(--color-ink); background: var(--color-ink); }
+.status-progress [aria-current] { color: var(--color-ink); }
+.status-progress [aria-current] .status-dot { border-color: currentColor; }
+.status-progress [aria-current] .status-dot::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.status-stage-label, .status-stage-detail { width: max-content; }
+.status-stage-label { margin-top: 10px; }
+.status-stage-detail { margin-top: 3px; font-size: 12px; }
+
+.status-progress.is-vertical { grid-auto-flow: row; grid-auto-columns: auto; }
+.status-progress.is-vertical li { grid-template-columns: var(--dot) 1fr auto; align-items: center; justify-items: start; gap: 12px; min-height: 44px; }
+.status-progress.is-vertical li + li::before { top: -50%; left: calc(var(--dot) / 2); width: 1px; height: 100%; }
+.status-progress.is-vertical :is(.status-stage-label, .status-stage-detail) { margin-top: 0; }
+
+.status-section h3 { font: 24px/1.25 var(--font-serif); text-wrap: balance; }
+.status-card .status-question { margin-top: 20px; font-size: 15px; line-height: 1.65; color: var(--color-body); }
+.status-section > .status-question { margin-top: 0; }
+.status-details > div { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding-block: 8px; font-size: 14px; }
+.status-details > div + div { border-top: 1px solid var(--color-line); }
+.status-details dt { color: var(--color-body); }
+.status-details dd { text-align: right; }
+.status-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  width: 100%;
+  margin-top: 20px;
+  padding: 14px 8px;
+  border: 1px solid var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-void);
+  font-size: 11px;
+  letter-spacing: .18em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.status-action:disabled { opacity: 1; cursor: default; }
+.status-outline { color: var(--color-ink); background: transparent; transition: color 150ms, background-color 150ms; }
+.status-outline:hover { color: var(--color-void); background: var(--color-ink); }
+.status-question + .status-action { margin-top: 12px; }
+.status-section > .status-action:first-child { margin-top: 0; }
+.status-checkout .status-confirmation { font-size: 13px; }
+.status-checkout-preview { margin-top: 20px; color: var(--color-mute); font-size: 12px; line-height: 1.65; }
+.status-bottom { margin-top: 24px; text-align: center; color: var(--color-mute); font-size: 13px; line-height: 1.7; }
+.status-bottom a { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 1023px) {
+  .status-layout { padding-top: 32px; }
+}
 @media (max-width: 639px) {
   .status-layout { padding: 40px 20px 64px; }
-  .status-preview { padding: 20px; }
-  .status-preview-control { width: 100%; }
+  .status-preview { grid-template-columns: minmax(0, 1fr); padding: 20px; }
   .status-card { padding: 24px 20px; }
-  .status-card-header { flex-direction: column; align-items: flex-start; }
   .status-card h2 { font-size: 30px; }
-  .status-progress { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-  .status-stage-group { margin-inline: auto; }
-  .status-progress li::before { display: none; }
 }

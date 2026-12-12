@@ -1,86 +1,165 @@
-// Explicit visual examples only. Never infer a real decision from a URL, storage,
-// or a form in this static site. Private application lookup will require a backend.
+import { initFreeSystemSignup } from './free-system-signup.js';
+
+// Visual examples only. Real decisions and payment status require a private lookup.
 const examples = {
   none: {
-    badge: 'Not connected', heading: 'No application loaded.',
-    description: 'Once applications open, your private application link will show your progress here.',
-    context: 'For now, you can explore the example states above.', stage: null,
+    badge: 'No application loaded',
+    heading: 'Access your application.',
+    description: 'To view your application status, use the private link sent to your email when you applied.',
   },
   received: {
-    badge: 'Received', heading: 'Application received.',
-    description: 'Your application is ready for review. This is the first step toward joining Black.',
-    context: 'A decision has not been made yet.', stage: 0,
+    badge: 'Received',
+    heading: 'Application received.',
+    description: "Thank you for applying to Swan Academy Black. We've received your application and will review it soon.",
+    context: 'No further action is required at this stage.',
+    progress: ['Current', 'Upcoming', 'Upcoming', 'If accepted'],
   },
   'under-review': {
-    badge: 'Under review', heading: 'Your application is under review.',
-    description: 'Your goals and commitment are being considered for the cohort.\nYour decision will appear here when the review is complete.',
-    context: 'No payment is needed while your application is being reviewed.', stage: 1,
+    badge: 'Under review',
+    heading: 'Your application is under review.',
+    description: "We're currently reviewing your application for admission to Swan Academy Black.",
+    context: "We'll notify you by email once a decision has been made.",
+    progress: ['Complete', 'Current', 'Upcoming', 'If accepted'],
   },
   approved: {
-    badge: 'Approved', heading: 'You’re invited to Black.',
-    description: 'Congratulations. Your application has been approved.\nThe next step is to complete your enrollment.',
-    context: 'Approval is your invitation to join. Your place is confirmed after payment.', stage: 2,
+    badge: 'Approved',
+    heading: "You're invited to Swan Academy Black.",
+    description: 'Congratulations! Your application has been approved. We look forward to having you in our founding cohort.',
+    context: 'Complete your enrollment to secure your place.',
+    progress: ['Complete', 'Complete', 'Complete', 'Current'],
   },
   'not-accepted': {
-    badge: 'Not accepted', heading: 'An update on your application.',
-    description: 'Thank you for applying. We’re unable to offer you a place in this cohort.',
-    context: 'You can read the reviewer’s message below.', stage: 2,
+    badge: 'Not accepted',
+    heading: 'An update on your application.',
+    description: 'Thank you for your interest in Swan Academy Black and for taking the time to apply.',
+    context: "After reviewing your application, we've decided not to offer you a place in this cohort.",
+    progress: ['Complete', 'Complete', 'Complete'],
   },
   enrolled: {
-    badge: 'Enrollment confirmed', heading: 'Your place is confirmed.',
-    description: 'Your payment is confirmed and your enrollment in Black is complete.',
-    context: 'Your joining instructions will appear here once they are available.', stage: 3,
+    badge: 'Enrollment confirmed',
+    heading: 'Welcome to Swan Academy Black.',
+    description: "Your payment has been confirmed, and you're officially a member of our founding cohort.",
+    progress: ['Complete', 'Complete', 'Complete', 'Complete'],
   },
   expired: {
-    badge: 'Link expired', heading: 'This link has expired.',
-    description: 'Your application status cannot be shown through this link.\nA new private access link is needed.',
-    context: 'An expired link does not mean your application was declined.', stage: null,
+    badge: 'Link expired',
+    heading: 'This link has expired.',
+    description: 'Your application is unaffected. Request a new private link to access your application status.',
   },
   unavailable: {
-    badge: 'Status unavailable', heading: 'We can’t load your status right now.',
-    description: 'Please try again later. This message does not indicate an approval or a decline.',
-    context: 'No application status can be verified while the connection is unavailable.', stage: null,
+    badge: 'Status unavailable',
+    heading: "We couldn't load your application.",
+    description: "We're unable to retrieve your application status right now. Please try again.",
   },
 };
 
-const select = document.querySelector('#status-preview-select');
+const reasons = {
+  availability: 'Your current daily availability does not meet the minimum time commitment required for this program.',
+  english: 'Your current English level does not yet meet the requirements for participation in Black.',
+  alignment: "Based on your responses, we don't believe Black is the right fit for your current goals and needs.",
+  commitment: 'Your responses did not demonstrate the level of commitment required for this program.',
+  seats: 'Due to the limited number of places in this cohort, we were unable to offer you a place.',
+};
+
 const card = document.querySelector('.status-card');
-const progress = document.querySelector('.status-progress');
-const parameters = new URLSearchParams(location.search);
-const requested = parameters.get('preview');
-const valid = value => Object.hasOwn(examples, value);
+const progress = card.querySelector('.status-progress');
+const stages = ['Received', 'Review', 'Decision', 'Enrollment'];
+
+// Check the actual labels, since the three-stage decision needs less room.
+function fitProgress() {
+  if (progress.hidden) return;
+  const labels = progress.querySelectorAll('.status-stage-label, .status-stage-detail');
+  const widest = Math.max(...Array.from(labels, label => label.getBoundingClientRect().width));
+  const widthPerStage = progress.clientWidth / progress.childElementCount;
+  progress.classList.toggle('is-vertical', widthPerStage < widest + 10);
+}
+new ResizeObserver(fitProgress).observe(card);
+document.fonts.ready.then(fitProgress);
+
+function renderProgress(details = []) {
+  progress.hidden = !details.length;
+  progress.replaceChildren(...details.map((detail, index) => {
+    const item = document.createElement('li');
+    const current = detail === 'Current';
+    item.dataset.state = current ? 'current' : detail === 'Complete' ? 'complete' : 'upcoming';
+    if (current) item.setAttribute('aria-current', 'step');
+    const dot = document.createElement('span');
+    dot.className = 'status-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.className = 'status-stage-label';
+    label.textContent = stages[index];
+    const secondary = document.createElement('span');
+    secondary.className = 'status-stage-detail';
+    secondary.textContent = detail;
+    item.append(dot, label, secondary);
+    return item;
+  }));
+  fitProgress();
+}
+
+function setCopy(element, text) {
+  const [before, brand, after] = text.split(/(Swan Academy Black\.?)/);
+  element.textContent = before;
+  if (brand) {
+    const phrase = document.createElement('span');
+    phrase.className = 'headline-phrase';
+    phrase.textContent = brand;
+    element.append(phrase, after);
+  }
+}
 
 function showExample(key) {
   const example = examples[key];
   card.dataset.status = key;
-  document.querySelector('#status-badge').textContent = example.badge;
-  document.querySelector('#status-heading').textContent = example.heading;
-  document.querySelector('#status-description').textContent = example.description;
-  document.querySelector('#status-context').textContent = example.context;
-  progress.hidden = example.stage === null;
-  progress.querySelectorAll('li').forEach((item, index) => {
-    const current = index === example.stage;
-    const completed = example.stage !== null && index < example.stage;
-    item.hidden = key === 'not-accepted' && index === 3;
-    item.dataset.state = completed ? 'complete' : current ? 'current' : 'upcoming';
-    if (current) item.setAttribute('aria-current', 'step');
-    else item.removeAttribute('aria-current');
-    item.querySelector('.status-stage-detail').textContent = completed ? 'Complete' : current ? (key === 'enrolled' ? 'Complete' : 'Current') : 'Upcoming';
+  card.querySelector('#status-badge').textContent = example.badge;
+  setCopy(card.querySelector('#status-heading'), example.heading);
+  setCopy(card.querySelector('#status-description'), example.description);
+  const context = card.querySelector('#status-context');
+  context.hidden = !example.context;
+  context.textContent = example.context ?? '';
+  card.querySelectorAll('[data-for]').forEach(section => {
+    section.hidden = section.dataset.for !== key;
   });
-  document.querySelector('.status-decision-note').hidden = key !== 'not-accepted';
-  document.querySelector('.status-checkout').hidden = key !== 'approved';
-  select.value = key;
+  renderProgress(example.progress);
 }
 
-document.querySelector('.status-preview-control').hidden = false;
-showExample(valid(requested) ? requested : 'none');
-select.addEventListener('change', () => {
-  const key = valid(select.value) ? select.value : 'none';
-  showExample(key);
-  // Only the explicitly named preview setting is shared; never propagate private
-  // query parameters or form values into these demonstration URLs.
-  const url = new URL(location.href);
-  url.search = key === 'none' ? '' : `?preview=${key}`;
-  url.hash = '';
-  history.replaceState(null, '', url);
-});
+// Share only allowlisted demonstration settings. Discard unrelated query data.
+function initPreview() {
+  const select = document.querySelector('#status-preview-select');
+  const reason = document.querySelector('#reason-select');
+  const params = new URLSearchParams(location.search);
+  const requested = params.get('preview');
+  const requestedReason = params.get('reason');
+  select.value = Object.hasOwn(examples, requested) ? requested : 'none';
+  reason.value = Object.hasOwn(reasons, requestedReason) ? requestedReason : 'availability';
+  select.parentElement.hidden = false;
+
+  function showReason() {
+    const rejected = select.value === 'not-accepted';
+    document.querySelector('#reason-control').hidden = !rejected;
+    card.querySelector('#reason-message').textContent = rejected ? reasons[reason.value] : '';
+  }
+
+  function updateURL() {
+    const url = new URL(location.pathname, location.origin);
+    if (select.value !== 'none') url.searchParams.set('preview', select.value);
+    if (select.value === 'not-accepted') url.searchParams.set('reason', reason.value);
+    history.replaceState(history.state, '', url);
+  }
+
+  showExample(select.value);
+  showReason();
+  select.addEventListener('change', () => {
+    showExample(select.value);
+    showReason();
+    updateURL();
+  });
+  reason.addEventListener('change', () => {
+    showReason();
+    updateURL();
+  });
+}
+
+initPreview();
+initFreeSystemSignup();
