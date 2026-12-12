@@ -49,7 +49,24 @@
 .legal-nav a span { color: var(--color-mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .legal-nav a:focus-visible { outline-offset: -1px; }
 .legal-nav a[aria-current] { color: var(--color-ink); border-color: currentColor; }
-.legal-nav button, .legal-top { display: none; }
+.legal-nav button, .legal-top, .legal-indicator { display: none; }
+
+@media (min-width: 1024px) {
+  .legal-nav a[aria-current] { border-color: transparent; }
+  .legal-indicator {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 1px;
+    background: var(--color-ink);
+    pointer-events: none;
+  }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .legal-indicator { transition: transform 220ms ease, height 220ms ease; }
+  .legal-nav a { transition: color 160ms ease; }
+}
 
 @media (max-width: 1023px) {
   .legal-layout { max-width: 764px; padding-top: 32px; }

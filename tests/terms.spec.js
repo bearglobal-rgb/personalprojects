@@ -113,3 +113,61 @@ test('compact navigation collapses before jumping and supports keyboard and hist
   await page.goForward();
   await expect.poll(() => y('payments')).toBeCloseTo(144, 0);
 });
+
+test('desktop reading line works both ways and reaches the last headings in a tall window', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/terms/');
+  await page.evaluate(() => document.fonts.ready);
+  const active = page.locator('.legal-nav [aria-current="location"]');
+  const indicator = page.locator('.legal-indicator');
+  await expect(indicator).toHaveCSS('transition-duration', '0s');
+  const steps = ids.slice(0, -2).map(id => [id, 200]);
+  steps.push(['links', 380], ['updates', 0]);
+  for (const [id, y] of [...steps, ...steps.slice(0, -1).reverse()]) {
+    await page.locator('#' + id + ' h2').evaluate((heading, offset) => {
+      scrollBy(0, heading.getBoundingClientRect().top - offset);
+    }, y);
+    await expect(active).toHaveAttribute('href', '#' + id);
+    const item = await active.boundingBox();
+    const line = await indicator.boundingBox();
+    expect(line.y).toBeCloseTo(item.y, 1);
+    expect(line.height).toBeCloseTo(item.height, 1);
+    expect(line.x + line.width).toBeCloseTo(item.x + item.width, 1);
+  }
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(active).toHaveAttribute('href', '#about');
+});
+
+test('desktop jumps glide directly to the selected item without highlighting intervening links', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1080 });
+  await page.goto('/terms/');
+  await page.evaluate(() => document.fonts.ready);
+  const nav = page.locator('.legal-nav');
+  const indicator = nav.locator('.legal-indicator');
+  await expect(indicator).toHaveCount(1);
+  await expect(indicator).toHaveCSS('width', '1px');
+  await expect(indicator).toHaveCSS('transition-duration', '0.22s, 0.22s');
+  await nav.evaluate(el => {
+    window.changes = [];
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (!record.oldValue) window.changes.push(record.target.hash);
+      }
+    });
+    observer.observe(el, { attributeFilter: ['aria-current'], attributeOldValue: true, subtree: true });
+  });
+  const jumps = ['content', 'payments', 'black'];
+  for (const id of jumps) {
+    const link = nav.locator('a[href="#' + id + '"]');
+    await link.click();
+    await expect.poll(async () => Math.round((await page.locator('#' + id + ' h2').boundingBox()).y)).toBe(144);
+    await expect(link).toHaveAttribute('aria-current', 'location');
+    await expect.poll(async () => {
+      const line = await indicator.boundingBox();
+      const item = await link.boundingBox();
+      return Math.abs(line.y - item.y) + Math.abs(line.height - item.height);
+    }).toBeLessThan(0.1);
+  }
+  expect(await page.evaluate(() => window.changes)).toEqual(jumps.map(id => '#' + id));
+});
