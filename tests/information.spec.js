@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 const routes = [
   ['contact', 'Contact us'],
-  ['terms', 'Terms of use'],
+  ['terms', 'Terms of Service'],
   ['privacy', 'Privacy'],
   ['consent-preferences', 'Consent preferences'],
 ];
