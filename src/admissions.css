@@ -1,6 +1,6 @@
 @import "./application.css";
 
-/* Loaded only by the Black application. */
+/* The Contact preview also reuses the application fields and dropdown. */
 .application-intro { position: static; }
 @media (min-width: 1024px) {
   .application-layout { padding-top: 56px; }
@@ -114,7 +114,7 @@
   text-align: left;
   cursor: pointer;
 }
-/* The placeholder reserves the field's original wrapped height across selections. */
+/* Reserve the sizing label’s wrapped height across selections. */
 .availability-trigger::before {
   content: attr(data-placeholder);
   visibility: hidden;

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 const routes = [
-  ['contact', 'Get in touch.'],
+  ['contact', 'Contact us'],
   ['terms', 'Terms of use'],
   ['privacy', 'Privacy'],
   ['consent-preferences', 'Consent preferences'],
@@ -27,7 +27,7 @@ test('information pages load directly, preserve the brand and fit narrow screens
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      for (const field of await page.locator('.information-field input, select, textarea').all()) {
+      for (const field of await page.locator('.application-field input, [role=combobox], textarea').all()) {
         await expect(field).toHaveCSS('font-size', '16px');
         const rect = await field.boundingBox();
         expect(rect.x).toBeGreaterThanOrEqual(20);
@@ -71,8 +71,9 @@ test('contact preview never sends or stores input and privacy requests select th
     if (request.method() !== 'GET' || request.url().includes('contact-test')) sent.push(request.url());
   });
   await page.goto('/contact/?topic=privacy');
-  await expect(page.getByLabel('Topic', { exact: true })).toHaveValue('privacy');
-  await page.getByLabel('Your name', { exact: true }).fill('Contact Test');
+  await expect(page.getByRole('combobox', { name: 'Topic' })).toHaveText('Privacy request');
+  await expect(page.locator('#contact-topic')).toHaveValue('privacy');
+  await page.getByLabel('Full name', { exact: true }).fill('Contact Test');
   await page.getByLabel('Email address', { exact: true }).fill('contact-test@example.com');
   await page.getByLabel('Your message', { exact: true }).fill('A preview message that must stay on this page.');
   await expect(page.getByRole('button', { name: 'Send message' })).toBeDisabled();
@@ -81,9 +82,61 @@ test('contact preview never sends or stores input and privacy requests select th
   await expect(page).toHaveURL(/\/contact\/\?topic=privacy$/);
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
   expect(sent).toEqual([]);
-  await expect(page.getByRole('link', { name: 'Open Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/jotaswan/');
+  await expect(page.getByRole('link', { name: 'support@swanacademy.club' })).toHaveAttribute('href', 'mailto:support@swanacademy.club');
+  await expect(page.locator('form a')).toHaveAttribute('href', '../privacy/');
   await page.goto('/contact/?topic=unrecognized');
-  await expect(page.getByLabel('Topic', { exact: true })).toHaveValue('');
+  await expect(page.getByRole('combobox', { name: 'Topic' })).toHaveText('Select a topic');
+  await expect(page.locator('#contact-topic')).toHaveValue('');
+});
+
+test('contact topics preserve legacy URLs, keyboard selection and form geometry', async ({ page }) => {
+  const topics = {
+    'free-system': 'The 10-Step System',
+    black: 'Applications and enrollment',
+    'member-support': 'Swan Academy Black — member support',
+    technical: 'Technical issue',
+    privacy: 'Privacy request',
+    other: 'Other',
+  };
+  const trigger = page.getByRole('combobox', { name: 'Topic' });
+  for (const [value, label] of Object.entries(topics)) {
+    await page.goto('/contact/?topic=' + value);
+    await expect(trigger).toHaveText(label);
+  }
+
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByLabel('Full name').fill('Contact Test');
+  const message = page.getByLabel('Your message');
+  await message.fill('Keep this text.');
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.focus();
+  const before = await message.boundingBox();
+  await trigger.press('Home');
+  const list = page.getByRole('listbox');
+  await expect(list.getByRole('option')).toHaveText(Object.values(topics));
+  const menu = await list.boundingBox();
+  const field = await trigger.boundingBox();
+  expect(menu.x).toBeCloseTo(field.x, 1);
+  expect(menu.width).toBeCloseTo(field.width, 1);
+  expect(await list.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await trigger.press('ArrowDown');
+  await trigger.press('ArrowDown');
+  await trigger.press('Enter');
+  await expect(trigger).toHaveText(topics['member-support']);
+  await expect(page.locator('#contact-topic')).toHaveValue('member-support');
+  await expect(trigger).toBeFocused();
+  expect(await message.boundingBox()).toEqual(before);
+  await trigger.press('Space');
+  await expect(list.getByRole('option', { selected: true })).toHaveText(topics['member-support']);
+  await trigger.press('End');
+  await trigger.press('Escape');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(trigger).toHaveText(topics['member-support']);
+  await trigger.press('Tab');
+  await expect(message).toBeFocused();
+  await expect(message).toHaveValue('Keep this text.');
+  await expect(page.getByLabel('Full name')).toHaveValue('Contact Test');
 });
 
 test('essential-only preference persists, synchronizes tabs and resets only its own record', async ({ page, context }) => {
@@ -151,7 +204,7 @@ test('contact and consent remain honest and non-submitting without JavaScript', 
     page.on('request', request => { if (request.method() !== 'GET') posts.push(request.url()); });
     await page.goto(`${baseURL}/contact/`);
     await page.getByLabel('Topic', { exact: true }).selectOption('privacy');
-    await page.getByLabel('Your name', { exact: true }).fill('Contact Test');
+    await page.getByLabel('Full name', { exact: true }).fill('Contact Test');
     await page.getByLabel('Email address', { exact: true }).fill('preview@example.com');
     await page.getByLabel('Your message', { exact: true }).fill('Not sent');
     await page.getByLabel('Email address', { exact: true }).press('Enter');
