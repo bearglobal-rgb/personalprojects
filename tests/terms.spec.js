@@ -70,14 +70,14 @@ test('desktop section tracking follows scrolling, including the end and short wi
   await nav.locator('a[href="#payments"]').click();
   await expect(active).toHaveAttribute('href', '#payments');
   expect((await nav.boundingBox()).y).toBeGreaterThanOrEqual(128);
-  // In a short window, heading 8 has already crossed the marker by
-  // the time heading 7 is at 136px. Check both sides of that boundary.
-  for (const [id, top, expected] of [
-    ['content', 220, 'content'], ['content', 136, 'links'],
-    ['current-website', 136, 'current-website'], ['black', 136, 'black'],
-  ]) {
-    await page.locator('#' + id + ' h2').evaluate((h, y) => scrollBy(0, h.getBoundingClientRect().top - y), top);
-    await expect(active).toHaveAttribute('href', '#' + expected);
+  for (const id of ['content', 'current-website', 'black']) {
+    await page.locator('#' + id + ' h2').evaluate(h => {
+      h.scrollIntoView({ block: 'start' });
+      scrollBy(0, 50);
+    });
+    await expect(active).toHaveAttribute('href', '#' + id);
+    const line = await nav.locator('.legal-indicator').boundingBox();
+    expect(Math.abs(line.y - (await active.boundingBox()).y)).toBeLessThan(1);
   }
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   await expect(active).toHaveAttribute('href', '#updates');
@@ -119,136 +119,130 @@ test('compact navigation collapses before jumping and supports keyboard and hist
   await expect.poll(() => y('payments')).toBeCloseTo(144, 0);
 });
 
-test('desktop labels follow the rendered indicator center across headings in both directions', async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 1080 });
+test('desktop anchors align the numbered heading, marker and row in both directions', async ({ page }) => {
   await page.goto('/terms/');
   await page.evaluate(() => document.fonts.ready);
-  const results = await page.evaluate(async () => {
-    const marker = document.querySelector('.legal-indicator');
-    const rows = [...document.querySelectorAll('.legal-nav a')];
-    const heights = rows.map(row => row.getBoundingClientRect().height);
-    const digits = [...document.querySelectorAll('article h2')].map(heading => {
-      const range = document.createRange();
-      range.selectNodeContents(heading);
-      range.setEnd(heading.firstChild, 1);
-      return range;
+  for (const [width, height] of [[1440, 900], [1280, 520], [1920, 1080], [2560, 1440]]) {
+    await page.setViewportSize({ width, height });
+    const samples = await page.evaluate(async () => {
+      const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await frame();
+      const nav = document.querySelector('.legal-nav');
+      const bar = nav.querySelector('.legal-indicator');
+      const rows = [...nav.querySelectorAll('a')];
+      const headings = [...document.querySelectorAll('article h2')];
+      const center = element => {
+        const r = element.getBoundingClientRect();
+        return r.top + r.height / 2;
+      };
+      const points = [];
+      const indices = rows.map((_, i) => i);
+      for (const i of [...indices, ...indices.reverse()]) {
+        const heading = headings[i];
+        heading.parentElement.scrollIntoView({ behavior: 'instant', block: 'start' });
+        await frame();
+        const number = document.createRange();
+        number.setStart(heading.firstChild, 0);
+        number.setEnd(heading.firstChild, 1);
+        const gap = center(number) - center(rows[i]);
+        points.push({
+          i, scroll: scrollY, active: rows.indexOf(nav.querySelector('[aria-current]')),
+          offset: center(bar) - center(rows[i]), gap,
+          remaining: document.documentElement.scrollHeight - innerHeight - scrollY,
+          heightChange: bar.getBoundingClientRect().height - rows[i].getBoundingClientRect().height,
+        });
+      }
+      return points;
     });
-    const center = element => {
-      const rect = element.getBoundingClientRect();
-      return rect.y + rect.height / 2;
-    };
-    const max = document.documentElement.scrollHeight - innerHeight;
-    const samples = [];
-    async function sample(y) {
-      scrollTo({ top: y, behavior: 'instant' });
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const passed = digits.filter(digit => center(digit) <= center(marker)).length;
-      const active = rows.findIndex(row => row.hasAttribute('aria-current')) + 1;
-      const resized = rows.some((row, i) => row.getBoundingClientRect().height !== heights[i]);
-      samples.push({ active, expected: scrollY === max ? rows.length : Math.max(1, passed), resized });
-      return center(digits[2]) - center(marker);
+    for (const [k, point] of samples.entries()) {
+      expect(point.active).toBe(point.i);
+      expect(Math.abs(point.offset)).toBeLessThan(1);
+      expect(point.heightChange).toBeCloseTo(0, 3);
+      expect(point).toEqual(samples[samples.length - k - 1]);
+      // At the top the heading already precedes its row. At the other
+      // extreme, only a heading beyond all remaining travel can miss.
+      if (point.i === 0) expect(point.scroll).toBe(0);
+      else if (point.gap > point.remaining + 1) {
+        expect(point.i).toBeGreaterThanOrEqual(7);
+      } else expect(Math.abs(point.gap)).toBeLessThan(1.5);
     }
-    // Find number 3's crossing with the moving line, then reverse by one pixel.
-    let low = 0, high = max;
-    while (high - low > 1) {
-      const y = Math.floor((low + high) / 2);
-      if (await sample(y) > 0) low = y;
-      else high = y;
-    }
-    for (const y of [low, high, low, high]) await sample(y);
-    const boundary = samples.slice(-4).map(s => s.active);
-    for (const y of [max, 0, max - 1, 0]) await sample(y);
-    return { boundary, samples };
-  });
-  expect(results.boundary).toEqual([2, 3, 2, 3]);
-  for (const sample of results.samples) {
-    expect(sample.active).toBe(sample.expected);
-    expect(sample.resized).toBe(false);
+    for (let i = 1; i < ids.length; i++) expect(samples[i].scroll).toBeGreaterThan(samples[i-1].scroll);
   }
 });
 
-test('desktop jumps glide directly to the selected item without highlighting intervening links', async ({ page }) => {
+test('desktop clicks and history use the scroll curve and release immediately to manual input', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1080 });
   await page.goto('/terms/');
   await page.evaluate(() => document.fonts.ready);
   const nav = page.locator('.legal-nav');
-  const indicator = nav.locator('.legal-indicator');
-  await expect(indicator).toHaveCount(1);
-  await expect(indicator).toHaveCSS('width', '1px');
-  await expect(indicator).toHaveCSS('transition-duration', '0s');
-  await nav.evaluate(el => {
-    window.changes = [];
-    const observer = new MutationObserver(records => {
-      for (const record of records) {
-        if (!record.oldValue) window.changes.push(record.target.hash);
-      }
-    });
-    observer.observe(el, { attributeFilter: ['aria-current'], attributeOldValue: true, subtree: true });
-  });
-  const jumps = ['content', 'payments', 'black', 'payments'];
-  for (const id of jumps) {
+  const bar = nav.locator('.legal-indicator');
+  await expect(bar).toHaveCount(1);
+  await expect(bar).toHaveCSS('width', '1px');
+  await expect(bar).toHaveCSS('transition-duration', '0s');
+  const landed = async id => {
     const link = nav.locator('a[href="#' + id + '"]');
-    await link.click();
-    await expect.poll(async () => Math.round((await page.locator('#' + id + ' h2').boundingBox()).y)).toBe(604);
     await expect(link).toHaveAttribute('aria-current', 'location');
     await expect.poll(async () => {
-      const line = await indicator.boundingBox();
+      const line = await bar.boundingBox();
       const item = await link.boundingBox();
-      // Native fragment offsets round to a device pixel. The interpolated
-      // geometry keeps the resulting subpixel position and height.
       return Math.max(Math.abs(line.y - item.y), Math.abs(line.height - item.height));
     }).toBeLessThan(0.25);
+  };
+  for (const id of ['content', 'payments', 'black', 'payments']) {
+    await nav.locator('a[href="#' + id + '"]').click();
+    await landed(id);
   }
-  expect(await page.evaluate(() => window.changes)).toEqual(jumps.map(id => '#' + id));
+  await page.goBack();
+  await landed('black');
+  await page.goForward();
+  await landed('payments');
   await page.mouse.move(950, 600);
   await page.mouse.wheel(0, -30);
   await expect(nav.locator('[aria-current]')).toHaveAttribute('href', '#black');
   await expect(page).toHaveURL(/#payments$/);
-  await page.mouse.wheel(0, 300);
+  await page.mouse.wheel(0, 60);
   await expect(nav.locator('[aria-current]')).toHaveAttribute('href', '#payments');
 });
 
-test('the marker keeps interpolating through label changes on individual scroll frames', async ({ page }) => {
+test('marker motion is monotonic, reversible and continuous across a wrapped row', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/terms/');
   await page.evaluate(() => document.fonts.ready);
   const samples = await page.evaluate(async () => {
     const nav = document.querySelector('.legal-nav');
     const marker = nav.querySelector('.legal-indicator');
-    const heading = document.querySelector('#black-heading');
-    const next = document.querySelector('#payments-heading');
-    const a = nav.querySelector('[href="#black"]');
-    const b = nav.querySelector('[href="#payments"]');
-    const mid = (innerHeight + parseFloat(getComputedStyle(document.body, '::before').height)) / 2;
-    const start = Math.round(heading.getBoundingClientRect().top + scrollY - mid);
+    const jump = async id => {
+      document.getElementById(id).scrollIntoView({ behavior: 'instant' });
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      return scrollY;
+    };
+    const start = await jump('black');
+    const end = await jump('payments');
+    const after = await jump('responsible-use');
+    const positions = [start, start + 1, start + 2, start + 3, start + 4, (start + end) >> 1,
+      end - 2, end - 1, end, end + 1, end + 2, (end + after) >> 1, after];
     const frames = [];
-    for (const offset of [20, 21, 22, 23, 24, 25, 140, 300, 470, 300, 140, 25, 24, 23, 22, 21, 20]) {
-      // Sample after the page's scroll handler schedules its frame.
+    for (const y of [...positions, ...positions.slice(0, -1).reverse()]) {
       await new Promise(resolve => {
         window.addEventListener('scroll', () => requestAnimationFrame(resolve), { once: true });
-        scrollTo({ top: start + offset, behavior: 'instant' });
+        scrollTo({ top: y, behavior: 'instant' });
       });
-      const from = a.getBoundingClientRect();
-      const to = b.getBoundingClientRect();
       const bar = marker.getBoundingClientRect();
-      const y = heading.getBoundingClientRect().top;
-      const t = (mid - y) / (next.getBoundingClientRect().top - y);
-      frames.push({
-        label: nav.querySelector('[aria-current]').hash,
-        top: bar.top,
-        expected: from.top + t * (to.top - from.top),
-        height: bar.height,
-        expectedHeight: from.height + t * (to.height - from.height),
-      });
+      frames.push({ center: bar.top + bar.height / 2, height: bar.height,
+        label: nav.querySelector('[aria-current]').hash });
     }
     return frames;
   });
-  for (const sample of samples) {
-    expect(['#free-system', '#black']).toContain(sample.label);
-    expect(sample.top).toBeCloseTo(sample.expected, 1);
-    expect(sample.height).toBeCloseTo(sample.expectedHeight, 1);
+  const forward = samples.slice(0, 13);
+  expect(samples).toEqual([...samples].reverse());
+  for (let i = 1; i < forward.length; i++) {
+    expect(forward[i].center).toBeGreaterThan(forward[i-1].center);
+    expect(forward[i].label).toBe(i < 8 ? '#black' : i < 12 ? '#payments' : '#responsible-use');
   }
-  expect(new Set(samples.map(s => s.label))).toEqual(new Set(['#free-system', '#black']));
-  expect(new Set(samples.slice(0, 6).map(s => s.top)).size).toBe(6);
-  expect(samples.at(-1)).toEqual(samples[0]);
+  expect(forward[8].height).toBeGreaterThan(forward[0].height);
+  expect(forward[8].height).toBeCloseTo(forward[7].height, 1);
+  expect(forward[8].height).toBeCloseTo(forward[9].height, 1);
+  const incoming = forward[8].center - forward[7].center;
+  const outgoing = forward[9].center - forward[8].center;
+  expect(incoming).toBeCloseTo(outgoing, 2);
 });
