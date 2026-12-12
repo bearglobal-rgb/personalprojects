@@ -39,7 +39,7 @@ test('every example displays the right decision and progress without offering re
     ['none', 'Access your application.', []],
   ]) {
     await select.selectOption(state);
-    await expect(page.locator('h1')).toHaveText('Application status.');
+    await expect(page.locator('h1')).toHaveText('Application status');
     await expect(page.locator('#status-heading')).toHaveText(heading);
     await expect(page.locator('.status-bottom')).toHaveText('Need help? Contact us.');
     await expect(page.getByRole('link', { name: 'Contact us.' })).toHaveAttribute('href', '../contact/');

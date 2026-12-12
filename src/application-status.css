@@ -1,6 +1,6 @@
 .status-layout { max-width: 800px; margin: auto; padding: 56px 32px 88px; }
 .status-intro { text-align: center; }
-.status-intro h1 { margin-top: 22px; font-family: var(--font-serif); font-size: clamp(36px, 5vw, 52px); line-height: 1.15; letter-spacing: -.025em; text-wrap: balance; }
+.status-intro h1 { margin-top: 16px; font-family: var(--font-serif); font-size: clamp(36px, 5vw, 52px); line-height: 1.15; letter-spacing: -.025em; text-wrap: balance; }
 
 .status-preview {
   display: grid;
@@ -142,7 +142,7 @@
   .status-layout { padding-top: 32px; }
 }
 @media (max-width: 639px) {
-  .status-layout { padding: 40px 20px 64px; }
+  .status-layout { padding-inline: 20px; padding-bottom: 64px; }
   .status-preview { grid-template-columns: minmax(0, 1fr); padding: 20px; }
   .status-card { padding: 24px 20px; }
   .status-card h2 { font-size: 30px; }
