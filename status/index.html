@@ -7,16 +7,17 @@
   <title>Application Status · Swan Academy</title>
   <meta name="description" content="Follow your Swan Academy Black application from review to your next step.">
   <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48 64x64" href="../assets/Swan-Academy-Favicon.ico">
   <link rel="icon" type="image/svg+xml" sizes="any" href="../assets/Swan-Academy-Favicon.svg">
   <link rel="preload" href="../assets/playfair-display-latin-wght-normal-BOwq7MWX.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="../assets/playfair-display-latin-wght-italic-DmbndNpe.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/inter-latin-wght-normal-Dx4kXJAl.woff2" as="font" type="font/woff2" crossorigin>
-  <script type="module" crossorigin src="../assets/applicationStatus-C2a-7K_D.js"></script>
+  <script type="module" crossorigin src="../assets/applicationStatus-UWASU35V.js"></script>
   <link rel="modulepreload" crossorigin href="../assets/page-scroll-ZRMcXof8.js">
+  <link rel="modulepreload" crossorigin href="../assets/free-system-signup-DSWKc2ZO.js">
   <link rel="stylesheet" crossorigin href="../assets/page-scroll-BP5M1uN5.css">
-  <link rel="stylesheet" crossorigin href="../assets/applicationStatus-BXBIGsaQ.css">
+  <link rel="stylesheet" crossorigin href="../assets/applicationStatus-DV0KugNQ.css">
   <link rel="stylesheet" crossorigin href="../assets/application-rN3Vb6-k.css">
 </head>
 <body class="application-page bg-void text-ink font-sans">
@@ -30,66 +31,112 @@
   </header>
 
   <div class="page-viewport">
-<main id="status-page" class="status-layout">
-    <div class="status-intro">
-      <p class="application-eyebrow">Swan Academy Black</p>
-      <h1>Your application.<br><em>Your next step.</em></h1>
-      <p>From your first application to your invitation to join.</p>
-    </div>
-
-    <aside class="status-preview" aria-label="Preview controls">
-      <div>
-        <p class="application-eyebrow">Status page preview</p>
-        <p class="status-preview-description">No application is connected. These are example states, not live decisions.</p>
+    <main id="status-page" class="status-layout">
+      <div class="status-intro">
+        <p class="application-eyebrow">Swan Academy Black</p>
+        <h1>Application status.</h1>
       </div>
-      <div class="status-preview-control" hidden>
-        <label for="status-preview-select">Preview a status</label>
-        <select id="status-preview-select">
-          <option value="none">No application loaded</option>
-          <option value="received">Received</option>
-          <option value="under-review">Under review</option>
-          <option value="approved">Approved</option>
-          <option value="not-accepted">Not accepted</option>
-          <option value="enrolled">Enrollment confirmed</option>
-          <option value="expired">Expired link</option>
-          <option value="unavailable">Temporarily unavailable</option>
-        </select>
-      </div>
-      <noscript><p class="status-preview-description">Enable JavaScript to explore the example states. No live application status is available here.</p></noscript>
-    </aside>
 
-    <section class="status-card" aria-labelledby="status-heading" aria-live="polite" aria-atomic="true" data-status="none">
-      <div class="status-card-header">
-        <p class="application-eyebrow">Application · Black</p>
-        <span class="status-badge" id="status-badge">Not connected</span>
-      </div>
-      <h2 id="status-heading">No application loaded.</h2>
-      <p class="status-description" id="status-description">Once applications open, your private application link will show your progress here.</p>
-      <p class="status-context" id="status-context">For now, you can explore the example states above.</p>
+      <aside class="status-preview" aria-label="Preview controls">
+        <div>
+          <p class="application-eyebrow">Status page preview</p>
+          <p class="status-preview-description">Example states only. No live application is connected.</p>
+        </div>
+        <div class="status-preview-control" hidden>
+          <label for="status-preview-select">Preview a status</label>
+          <select id="status-preview-select">
+            <option value="none">No application loaded</option>
+            <option value="received">Received</option>
+            <option value="under-review">Under review</option>
+            <option value="approved">Approved</option>
+            <option value="not-accepted">Not accepted</option>
+            <option value="enrolled">Enrollment confirmed</option>
+            <option value="expired">Expired link</option>
+            <option value="unavailable">Temporarily unavailable</option>
+          </select>
+        </div>
+        <div class="status-preview-control" id="reason-control" hidden>
+          <label for="reason-select">Preview a rejection reason</label>
+          <select id="reason-select">
+            <option value="availability">Insufficient availability</option>
+            <option value="english">Insufficient English level</option>
+            <option value="alignment">Insufficient alignment</option>
+            <option value="commitment">Insufficient commitment</option>
+            <option value="seats">Limited availability of seats</option>
+          </select>
+        </div>
+        <noscript><p class="status-preview-description">Enable JavaScript to explore the example states. No live application status is available here.</p></noscript>
+      </aside>
 
-      <ol class="status-progress" aria-label="Application progress" hidden>
-        <li data-stage="0" data-state="upcoming"><span class="status-stage-group"><span class="status-dot" aria-hidden="true"></span><span class="status-stage-label">Received</span><span class="status-stage-detail">Upcoming</span></span></li>
-        <li data-stage="1" data-state="upcoming"><span class="status-stage-group"><span class="status-dot" aria-hidden="true"></span><span class="status-stage-label">Review</span><span class="status-stage-detail">Upcoming</span></span></li>
-        <li data-stage="2" data-state="upcoming"><span class="status-stage-group"><span class="status-dot" aria-hidden="true"></span><span class="status-stage-label">Decision</span><span class="status-stage-detail">Upcoming</span></span></li>
-        <li data-stage="3" data-state="upcoming"><span class="status-stage-group"><span class="status-dot" aria-hidden="true"></span><span class="status-stage-label">Enrollment</span><span class="status-stage-detail">Upcoming</span></span></li>
-      </ol>
+      <section class="status-card" aria-labelledby="status-heading" aria-live="polite" aria-atomic="true" data-status="none">
+        <span class="status-badge" id="status-badge">No application loaded</span>
+        <h2 id="status-heading">Access your application.</h2>
+        <p class="status-description" id="status-description">To view your application status, use the private link sent to your email when you applied.</p>
+        <p class="status-context" id="status-context" hidden></p>
 
-      <div class="status-decision-note" hidden>
-        <h3>Decision note</h3>
-        <p>The reviewer’s explanation will appear here. No reason has been assigned in this preview.</p>
-      </div>
-      <div class="status-checkout" hidden>
-        <button type="button" class="status-payment-button" disabled aria-describedby="status-payment-note">Continue to checkout</button>
-        <p id="status-payment-note">Checkout is not connected in this preview. No payment can be made.</p>
-        <a class="application-status-preview-link" href="../checkout/">Preview the checkout page <span aria-hidden="true">→</span></a>
-      </div>
-    </section>
+        <div class="status-decision-note" data-for="not-accepted" hidden>
+          <h3>Reason for decision</h3>
+          <p id="reason-message"></p>
+        </div>
 
-    <div class="status-bottom">
-      <p>This preview does not submit an application, reserve a place, or confirm a payment.</p>
-      <a href="../apply/">View the application <span aria-hidden="true">→</span></a>
-    </div>
-  </main>
-</div>
+        <ol class="status-progress" aria-label="Application progress" role="list" hidden></ol>
+
+        <div class="status-section status-checkout" data-for="approved" hidden>
+          <dl class="status-details">
+            <div><dt>Program duration</dt><dd>6 months</dd></div>
+            <div><dt>Program fee</dt><dd>$750 USD</dd></div>
+          </dl>
+          <button type="button" class="status-action" disabled aria-describedby="status-payment-note">Complete enrollment</button>
+          <p class="status-confirmation">Your place is confirmed once payment is complete.</p>
+          <div class="status-checkout-preview">
+            <p id="status-payment-note">Checkout is not connected in this preview. No payment can be made.</p>
+            <a class="application-status-preview-link" href="../checkout/">Preview the checkout page <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="status-section" data-for="not-accepted" hidden>
+          <h3>Continue your English journey.</h3>
+          <p>You can still follow the complete 10-Step System independently, free of charge.</p>
+          <button type="button" data-free-system aria-haspopup="dialog" aria-controls="free-system-dialog" class="status-action status-outline">Get the free system</button>
+        </div>
+        <div class="status-section" data-for="enrolled" hidden>
+          <h3>What comes next</h3>
+          <p>You'll receive an email with instructions on how to access <span class="headline-phrase">Swan Academy Black</span> and prepare for the program.</p>
+          <p>See you inside.</p>
+        </div>
+        <div data-for="none">
+          <p class="status-question">Already applied but can't access your application?</p>
+          <button type="button" class="status-action" disabled>Request a new link</button>
+          <div class="status-section">
+            <p class="status-question">Haven't applied yet?</p>
+            <a class="status-action status-outline" href="../apply/">Apply for Black</a>
+          </div>
+        </div>
+        <div class="status-section" data-for="expired" hidden>
+          <button type="button" class="status-action" disabled>Request a new link</button>
+        </div>
+        <div data-for="unavailable" hidden>
+          <button type="button" class="status-action" disabled>Try again</button>
+        </div>
+      </section>
+
+      <p class="status-bottom">Need help? <a href="../contact/">Contact us.</a></p>
+    </main>
+  </div>
+  <dialog id="free-system-dialog" class="signup-dialog" aria-labelledby="signup-title" aria-describedby="signup-description">
+ <button type="button" class="signup-close" aria-label="Close signup form"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5"/></svg></button>
+ <div class="signup-brand"><span aria-hidden="true" class="brand-monogram h-8 w-8"></span><span>Swan Academy</span></div>
+ <div class="signup-content">
+  <p class="signup-eyebrow">Free · Self-guided</p>
+  <h2 id="signup-title" tabindex="-1" autofocus>The 10-Step System</h2>
+  <p id="signup-description">Get the complete methodology, with detailed instructions for every step. Free, delivered by email.</p>
+  <form id="free-system-form">
+   <label for="signup-email">Email address</label>
+   <input id="signup-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" required>
+   <button type="submit" class="signup-submit" disabled>Send me the system</button>
+   <p class="signup-status" role="status">Coming soon. Email signup isn’t available yet.</p>
+  <p class="form-information-link">Read our <a href="../privacy/">Privacy Policy</a>.</p>
+  </form>
+ </div>
+</dialog>
 </body>
 </html>
