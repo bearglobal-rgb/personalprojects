@@ -480,6 +480,9 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
     max-width: 38rem;
     margin-top: 2rem;
     margin-inline: auto;
+    /* Keep the bottom stroke inside the scroll clip, using the existing gap. */
+    padding-bottom: 1px;
+    margin-bottom: -1px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     overscroll-behavior-x: contain;

@@ -92,11 +92,14 @@ function placeList() {
   const viewportWidth = viewport?.width ?? document.documentElement.clientWidth;
   const width = Math.min(field.width, viewportWidth - 16);
   const left = Math.max(viewportLeft + 8, Math.min(field.left, viewportLeft + viewportWidth - width - 8));
-  list.style.left = left + 'px';
+  // Measure the fixed origin in client coordinates, including any left gutter.
+  list.style.left = '0px';
   list.style.width = width + 'px';
+  const fixedOrigin = list.getBoundingClientRect().left;
   const below = bottom - field.bottom - 10;
   const above = field.top - top - 10;
   const openAbove = below < list.scrollHeight + 2 && above > below;
+  list.style.left = (left - fixedOrigin) + 'px';
   list.style.maxHeight = Math.max(0, openAbove ? above : below) + 'px';
   list.style.top = (openAbove ? field.top - list.offsetHeight - 4 : field.bottom + 4) + 'px';
   return true;
