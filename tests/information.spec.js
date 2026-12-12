@@ -105,7 +105,13 @@ test('contact topics preserve legacy URLs, keyboard selection and form geometry'
   }
 
   await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/contact/');
   await page.evaluate(() => document.fonts.ready);
+  await expect(trigger).toHaveText('Select a topic');
+  await expect(trigger).toHaveCSS('color', 'rgb(244, 239, 230)');
+  const singleLine = (await page.getByLabel('Full name').boundingBox()).height;
+  expect((await page.getByLabel('Email address').boundingBox()).height).toBe(singleLine);
+  expect((await trigger.boundingBox()).height).toBe(singleLine);
   await page.getByLabel('Full name').fill('Contact Test');
   const message = page.getByLabel('Your message');
   await message.fill('Keep this text.');
@@ -126,13 +132,22 @@ test('contact topics preserve legacy URLs, keyboard selection and form geometry'
   await expect(trigger).toHaveText(topics['member-support']);
   await expect(page.locator('#contact-topic')).toHaveValue('member-support');
   await expect(trigger).toBeFocused();
-  expect(await message.boundingBox()).toEqual(before);
+  const expanded = await trigger.boundingBox();
+  expect(expanded.height).toBeGreaterThan(singleLine);
+  expect(expanded.width).toBe(field.width);
+  expect(await trigger.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+  const after = await message.boundingBox();
+  expect(after.y - expanded.y - expanded.height).toBeCloseTo(before.y - field.y - field.height, 1);
   await trigger.press('Space');
   await expect(list.getByRole('option', { selected: true })).toHaveText(topics['member-support']);
   await trigger.press('End');
   await trigger.press('Escape');
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await expect(trigger).toHaveText(topics['member-support']);
+  await trigger.press('End');
+  await trigger.press('Enter');
+  await expect(trigger).toHaveText('Other');
+  expect((await trigger.boundingBox()).height).toBe(singleLine);
   await trigger.press('Tab');
   await expect(message).toBeFocused();
   await expect(message).toHaveValue('Keep this text.');
