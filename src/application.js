@@ -40,9 +40,6 @@ label.htmlFor = trigger.id;
 trigger.setAttribute('aria-labelledby', label.id);
 
 const list = document.createElement('div');
-// Keep dismissal and keyboard navigation with the combobox in both rendering modes.
-const usePopover = typeof list.showPopover === 'function' && typeof list.hidePopover === 'function';
-if (usePopover) list.popover = 'manual';
 list.className = 'availability-list';
 list.id = 'availability-options';
 list.setAttribute('role', 'listbox');
@@ -117,15 +114,10 @@ function highlight(index) {
 }
 
 function openList() {
-  // A closed popover has no measurable box. Place it while it is still transparent.
-  if (usePopover && !list.matches(':popover-open')) list.showPopover();
   if (!placeList()) {
     // Keyboard activation can precede the browser's scroll to a newly focused field.
     trigger.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-    if (!placeList()) {
-      if (usePopover) list.hidePopover();
-      return;
-    }
+    if (!placeList()) return;
   }
   list.inert = false;
   list.setAttribute('data-open', '');
@@ -141,15 +133,6 @@ function updateListPosition(event) {
   if (event.target !== list && !placeList()) closeList();
 }
 
-async function releasePopover() {
-  // Leave the list in the top layer for its existing fade, including rapid reversals.
-  const transitions = list.getAnimations();
-  if (transitions.length) await Promise.allSettled(transitions.map(animation => animation.finished));
-  if (!isOpen() && list.matches(':popover-open') && getComputedStyle(list).visibility === 'hidden') {
-    list.hidePopover();
-  }
-}
-
 function closeList() {
   list.inert = true;
   list.removeAttribute('data-open');
@@ -160,7 +143,6 @@ function closeList() {
   window.visualViewport?.removeEventListener('resize', updateListPosition);
   window.visualViewport?.removeEventListener('scroll', updateListPosition);
   search = '';
-  if (usePopover) releasePopover();
 }
 function choose(index) {
   select.value = choices[index].value;

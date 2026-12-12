@@ -130,39 +130,6 @@ test('availability supports keyboard selection, dismissal, validation and viewpo
   await expect(checkbox).toBeChecked();
 });
 
-test('availability stays in the top layer across a quick reopen and leaves it after dismissal', async ({ page }) => {
-  await page.goto('/apply/');
-  const combo = page.getByRole('combobox');
-  const popup = page.locator('#availability-options:popover-open');
-  await combo.click();
-  await expect(popup).toHaveCSS('opacity', '1');
-  await combo.evaluate(button => {
-    button.click();
-    button.click();
-  });
-  await expect(popup).toHaveCSS('opacity', '1');
-  await expect(combo).toBeFocused();
-  await combo.press('Escape');
-  await expect(popup).toHaveCount(0);
-  await expect(combo).toBeFocused();
-});
-
-test('availability falls back to the custom overlay without popover support', async ({ page }) => {
-  await page.addInitScript(() => {
-    delete HTMLElement.prototype.showPopover;
-    delete HTMLElement.prototype.hidePopover;
-  });
-  await page.goto('/apply/');
-  const combo = page.getByRole('combobox');
-  await combo.click();
-  await expect(page.locator('#availability-options[popover]')).toHaveCount(0);
-  await page.getByRole('option', { name: '4 hours or more' }).click();
-  await expect(combo).toHaveText('4 hours or more');
-  await expect(page.locator('#daily-time')).toHaveValue('4-plus-hours');
-  await expect(combo).toBeFocused();
-  await expect(page.locator('#availability-options')).toBeHidden();
-});
-
 test('a visible availability field keeps the following question stationary', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: testInfo.project.name === 'mobile' ? 320 : 1440, height: 520 });
   await page.goto('/apply/');
