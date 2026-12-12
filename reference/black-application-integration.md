@@ -77,16 +77,18 @@ to approve an application by changing HTML, URL parameters, or local storage.
 
 ## Finally: branded checkout
 
-The user selected Paddle. `/checkout/` now provides the branded page shell, with a
+The payment provider is pending confirmation. The earlier Paddle plan below
+remains conditional. `/checkout/` provides the branded page shell, with a
 Black order summary, illustrative payment fields, a disabled pay button, and an
 explicit preview notice. The approved status example links to it separately; its
 real payment button stays disabled. No SDK, card inputs, API calls, storage, or
 payment callbacks are active. Direct links and reloads work on GitHub Pages.
 
 The user supplied $350 as an example discounted price for the founding beta cohort,
-paid once. The preview displays US$350 (USD assumed), one-time payment, and a total
-before tax, explicitly labeled illustrative. Confirm final currency, pricing, and
-tax treatment before launch. No reference price or discount percentage is invented.
+paid once. The current preview supersedes that example with a one-time total
+of $999 USD for six months, including applicable taxes and no recurring charges.
+Confirm the final price and configure tax-inclusive pricing with the selected
+provider before enabling payments.
 
 Before integration, confirm Paddle's current supported embed, product eligibility,
 required disclosures, and branding options. The surrounding

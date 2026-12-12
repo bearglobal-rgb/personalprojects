@@ -32,7 +32,8 @@ test('application preview has labeled fields, no payment links, and cannot submi
   await page.getByRole('combobox').click();
   await page.getByRole('option', { name: '1 to under 2 hours' }).click();
   await page.getByLabel('Why do you want to join Swan Academy Black?').fill('I want direct feedback.');
-  await page.getByLabel('I understand that the program fee is $750 USD').check();
+  await expect(page.locator('.admissions-details dd').last()).toHaveText('$999 USD');
+  await page.getByLabel('I understand that the program fee is $999 USD').check();
   expect(await page.locator('form').evaluate(form => form.checkValidity())).toBe(true);
   expect(await page.locator('form').evaluate(form => new FormData(form).get('dailyTime'))).toBe('1-2-hours');
   await expect(page.getByRole('button', { name: 'Submit application' })).toBeDisabled();

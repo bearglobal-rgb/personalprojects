@@ -124,14 +124,12 @@ unavailable states. The approval checkout button is disabled. Preview parameters
 never represent actual decisions, applicants, payments, or authenticated access.
 
 The branded checkout preview is available at `/checkout/`, linked separately from
-the approved status example as “Preview the checkout page.” Its order summary uses
-the existing Black offer and an illustrative US$350 one-time founding beta cohort
-price, supplied by the user as an example. USD is assumed for the preview; final
-pricing, currency, and tax treatment must be confirmed before launch.
-Payment fields are noninteractive visual placeholders, not inputs. The pay button
-is disabled, no Paddle SDK is loaded, and URL parameters cannot activate checkout.
-The responsive page works without JavaScript. Paddle will supply the actual payment
-form after its account, product, terms, and private approval flow are configured.
+the approved status example as “Preview the checkout page.” The provisional
+price for the six-month founding cohort is $999 USD, paid once with applicable
+taxes included. Confirm pricing, select a provider and configure tax-inclusive
+pricing before enabling payments. The preview works without JavaScript. Its
+payment fields are static text, the payment button is disabled and URL
+parameters cannot activate checkout.
 
 Application, status, and checkout headers have a centered clickable monogram
 that returns to the homepage top. The Back to Academy text is removed.
@@ -139,9 +137,7 @@ They omit the full footer while retaining contextual links within their content.
 The homepage keeps its full footer and contextual floating actions.
 The status-page content and header share a 1152px maximum width;
 descriptive text has a narrower reading width within the status card. Status and checkout introductions are centered at all widths. The application
-introduction and entire Next Steps section are centered on phones; the form remains left-aligned. The checkout
-summary monogram is 32px, at the upper-right with its vertical center aligned to
-the center of “Your enrollment.” Every mobile status badge occupies a dedicated
+introduction and entire Next Steps section are centered on phones; the form remains left-aligned. Every mobile status badge occupies a dedicated
 row below “Application · Black.” Progress milestones align left in each desktop
 column, with connectors between the dots. On mobile, the equally sized groups
 are centered within each column; the dot and both text lines remain left-aligned

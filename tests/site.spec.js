@@ -663,6 +663,7 @@ test('FAQ opens and closes with keyboard input', async ({ page }) => {
   await expect(faq.locator('h2')).toHaveText('Before you get started.');
   const questions = faq.locator('details');
   await expect(questions).toHaveCount(16);
+  await expect(questions.filter({ hasText: 'How much does Swan Academy Black cost?' })).toContainText('$999 USD');
   for (const question of await questions.all()) {
     await question.locator('summary').focus();
     await page.keyboard.press('Enter');

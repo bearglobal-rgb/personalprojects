@@ -7,11 +7,11 @@
   <title>Checkout · Swan Academy</title>
   <meta name="description" content="Complete your enrollment in Swan Academy Black.">
   <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48 64x64" href="/assets/Swan-Academy-Favicon.ico">
   <link rel="icon" type="image/svg+xml" sizes="any" href="/assets/Swan-Academy-Favicon.svg">
   <link rel="preload" href="/node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/styles.css">
   <link rel="stylesheet" href="/src/application.css">
@@ -29,94 +29,68 @@
   </header>
 
   <div class="page-viewport">
-<main id="checkout-page" class="checkout-layout">
-    <div class="checkout-intro">
-      <p class="application-eyebrow">Swan Academy Black</p>
-      <h1>Make it official.<br><em>Join Black.</em></h1>
-      <p>The system. The guidance. The commitment to put it to work.</p>
-    </div>
+    <main id="checkout-page" class="checkout-layout">
+      <div class="checkout-intro">
+        <p class="application-eyebrow">Swan Academy Black</p>
+        <h1><span class="headline-phrase">Complete your</span> <span class="headline-phrase">enrollment</span></h1>
+      </div>
 
-    <aside class="checkout-preview" aria-label="Checkout preview">
-      <p class="application-eyebrow">Checkout preview</p>
-      <p>Payments are not open yet. This page shows the design only; no payment details are collected and no place is reserved.</p>
-    </aside>
+      <aside class="checkout-preview" aria-labelledby="checkout-preview-heading">
+        <p class="application-eyebrow" id="checkout-preview-heading">Checkout preview</p>
+        <p id="checkout-preview-note">Payment functionality is not yet available. No payment details are collected.</p>
+      </aside>
 
-    <div class="checkout-columns">
-      <section class="checkout-summary" aria-labelledby="enrollment-heading">
-        <div class="checkout-product">
-          <div class="checkout-product-header">
-            <p class="application-eyebrow">Your enrollment</p>
-            <span class="brand-monogram checkout-monogram" aria-hidden="true"></span>
-          </div>
-          <h2 id="enrollment-heading">Black</h2>
-          <p class="checkout-product-caption">Founding members · Beta cohort.<br>English, put into practice.</p>
-        </div>
-        <ul class="checkout-inclusions" aria-label="Included in Black">
-          <li><span>Weekly live walkthroughs</span><p>Execute the system with Jota.</p></li>
-          <li><span>Direct personal feedback</span><p>Correction before bad habits set in.</p></li>
-          <li><span>The Inner Circle</span><p>A private community of dedicated peers.</p></li>
-        </ul>
-        <dl class="checkout-order">
-          <div><dt>Example price</dt><dd>US$350</dd></div>
-          <div><dt>Payment plan</dt><dd>One-time payment</dd></div>
-          <div><dt>Taxes</dt><dd>Shown before payment</dd></div>
-          <div class="checkout-total"><dt>Total before tax</dt><dd>US$350</dd></div>
-        </dl>
-        <p class="checkout-summary-note">Illustrative founding-member price. One payment, no recurring charge. Final pricing and any applicable taxes will be confirmed before payment.</p>
-      </section>
+      <div class="checkout-columns">
+        <section class="checkout-summary" aria-labelledby="enrollment-heading">
+          <p class="application-eyebrow">Order summary</p>
+          <h2 id="enrollment-heading">Swan Academy Black</h2>
+          <p class="checkout-product-caption">Founding cohort</p>
+          <ul class="offer-benefits checkout-inclusions" aria-label="Included in Black">
+            <li><span aria-hidden="true" class="text-label">✓</span><span>The complete system and library</span></li>
+            <li><span aria-hidden="true" class="text-label">✓</span><span>1-on-1 calls</span></li>
+            <li><span aria-hidden="true" class="text-label">✓</span><span>Personal feedback</span></li>
+            <li><span aria-hidden="true" class="text-label">✓</span><span>Weekly live walkthroughs</span></li>
+            <li><span aria-hidden="true" class="text-label">✓</span><span>The Black Club</span></li>
+          </ul>
+          <dl class="checkout-order">
+            <div><dt>Duration</dt><dd>6 months</dd></div>
+            <div><dt>Payment</dt><dd>One-time payment</dd></div>
+            <div class="checkout-total"><dt>Total</dt><dd>$999 USD</dd></div>
+          </dl>
+          <p class="checkout-summary-note">Includes applicable taxes. No recurring charges.</p>
+        </section>
 
-      <section class="checkout-payment" aria-labelledby="payment-heading">
-        <div class="checkout-payment-header">
-          <p class="application-eyebrow">Enrollment · Payment</p>
-          <span class="checkout-preview-badge">Preview</span>
-        </div>
-        <h2 id="payment-heading">Complete your enrollment.</h2>
-        <p class="checkout-payment-intro">Review your details and payment terms before confirming your place.</p>
-        <div class="cohort-beta-note" id="checkout-beta-note" role="note" aria-labelledby="checkout-beta-heading">
-          <p class="cohort-beta-label" id="checkout-beta-heading">Beta cohort</p>
-          <p>This enrollment is for Black’s beta phase. The core offer is the 10-Step System, weekly live walkthroughs and personal feedback. The session format and supporting resources may be refined during the beta.</p>
-        </div>
-
-        <!-- Visual placeholder only. Replace this entire region with Paddle's
-             supported checkout after approved-applicant access is verified. -->
-        <div id="paddle-checkout" class="checkout-provider-preview" aria-labelledby="provider-preview-heading">
-          <div class="checkout-provider-heading">
-            <h3 id="provider-preview-heading">Payment details</h3>
-            <span>Paddle · not connected</span>
-          </div>
-          <div class="checkout-field-preview" aria-hidden="true">
-            <span>Email address</span>
-            <div class="checkout-field-placeholder">Your email</div>
-          </div>
-          <div class="checkout-field-preview" aria-hidden="true">
-            <span>Billing country</span>
-            <div class="checkout-field-placeholder">Country or region <span>⌄</span></div>
-          </div>
-          <div class="checkout-field-preview" aria-hidden="true">
-            <span>Card details</span>
-            <div class="checkout-card-placeholder">
-              <div>Card number</div>
-              <div class="checkout-card-row"><span>MM / YY</span><span>Security code</span></div>
+        <section class="checkout-payment" aria-labelledby="payment-heading">
+          <h2 id="payment-heading">Payment details</h2>
+          <!-- Visual preview only. No editable controls or payment data. -->
+          <div class="checkout-fields" aria-hidden="true">
+            <div>
+              <span>Email address</span>
+              <div class="checkout-field-placeholder">you@example.com</div>
+            </div>
+            <div>
+              <span>Billing country</span>
+              <div class="checkout-field-placeholder checkout-country">Country or region</div>
+            </div>
+            <div>
+              <span>Card details</span>
+              <div class="checkout-card-placeholder">
+                <div>Card number</div>
+                <div class="checkout-card-row"><span>MM / YY</span><span>Security code</span></div>
+              </div>
             </div>
           </div>
-          <p class="checkout-provider-note">These fields are visual placeholders. Paddle’s payment form will appear here once connected.</p>
-        </div>
+          <button type="button" class="checkout-pay-button" disabled aria-describedby="checkout-preview-note">Complete payment</button>
+          <p class="checkout-instructions">Once your payment is confirmed, you'll receive an email with instructions on how to access <span class="headline-phrase">Swan Academy Black.</span></p>
+          <p class="checkout-legal"><a href="../terms/">Terms of Service</a> · <a href="../privacy/">Privacy Policy</a></p>
+        </section>
+      </div>
 
-        <button type="button" class="checkout-pay-button" disabled aria-describedby="checkout-beta-note checkout-payment-note">Confirm &amp; pay</button>
-        <p id="checkout-payment-note">Payment is disabled in this preview. No charge can be made.</p>
-        <p class="form-information-link"><a href="../terms/">Terms of use</a> · <a href="../privacy/">Privacy</a></p>
-        <div class="checkout-next-step">
-          <h3>After payment</h3>
-          <p>Once your payment is verified, your application status will show enrollment confirmed, with the next steps for joining Black.</p>
-        </div>
-      </section>
-    </div>
-
-    <div class="checkout-bottom">
-      <a href="../status/?preview=approved"><span aria-hidden="true">←</span> Back to status preview</a>
-      <p>Black is application-only. Enrollment follows an approved application.</p>
-    </div>
-  </main>
-</div>
+      <div class="checkout-bottom">
+        <a class="checkout-back" href="../status/?preview=approved"><span aria-hidden="true">←</span> Back to application status</a>
+        <p>Need help? <a href="../contact/">Contact us.</a></p>
+      </div>
+    </main>
+  </div>
 </body>
 </html>

@@ -52,7 +52,7 @@ test('every example displays the right decision and progress without offering re
     await expect(page.locator('.status-checkout')).toBeVisible({ visible: state === 'approved' });
     if (state === 'approved') {
       await expect(page.getByRole('button', { name: 'Complete enrollment' })).toBeDisabled();
-      await expect(page.locator('.status-details dd')).toHaveText(['6 months', '$750 USD']);
+      await expect(page.locator('.status-details dd')).toHaveText(['6 months', '$999 USD']);
       await expect(page.locator('#status-payment-note')).toContainText('No payment can be made');
     }
     if (state === 'none' || state === 'expired') {
