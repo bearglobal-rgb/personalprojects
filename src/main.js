@@ -104,10 +104,14 @@ function update() {
     const card = item.querySelector('article').getBoundingClientRect();
     const center = card.top + card.height / 2;
     if (index > 0) {
-      // Give the opening card a little more reading room in the two-column layout.
-      const opening = index === 1 && !compactSystem.matches;
-      const fraction = opening ? (desktopSystem.matches ? .74 : .7) : .5;
-      if (activationY <= previousCenter + (center - previousCenter) * fraction) break;
+      const distance = center - previousCenter;
+      let threshold = previousCenter + distance * .5;
+      if (index === 1 && systemIntro.getBoundingClientRect().right <= card.left) {
+        // In two columns, add a small viewport-relative scroll distance,
+        // capped at 3% of the card interval on tall screens.
+        threshold = previousCenter + distance * .74 + Math.min(innerHeight * .0075, distance * .03);
+      }
+      if (activationY <= threshold) break;
       nearest = index;
     }
     previousCenter = center;

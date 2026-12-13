@@ -348,21 +348,24 @@ test('System numbers and cards light up in both scroll directions without a line
   }
 });
 
-test('only the desktop opening step keeps its highlight past the midpoint', async ({ page }) => {
-  const desktop = page.viewportSize().width >= 1024;
-  for (const [first, fraction, expected] of [
-    [1, .55, desktop ? 1 : 2], [1, .72, desktop ? 1 : 2], [1, .75, 2],
-    [2, .55, 3], [1, .72, desktop ? 1 : 2], [1, .45, 1],
-  ]) {
-    await page.locator('.step-card').evaluateAll((cards, { first, fraction }) => {
-      const centers = cards.slice(first - 1, first + 1).map(card => {
-        const rect = card.getBoundingClientRect();
-        return rect.top + rect.height / 2;
-      });
-      const offset = centers[0] + (centers[1] - centers[0]) * fraction - innerHeight / 2;
-      window.scrollBy({ top: offset, behavior: 'instant' });
-    }, { first, fraction });
-    await expect(page.locator('.system-timeline li[data-active="true"] > button')).toHaveText(String(expected).padStart(2, '0'));
+test('only the two-column opening step gets extra reading distance', async ({ page }) => {
+  for (const [width, height] of [[1280, 600], [1032, 1376], [1023, 1376], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    const twoColumns = width >= 1024;
+    for (const [first, fraction, expected] of [
+      [1, .55, twoColumns ? 1 : 2], [1, .75, twoColumns ? 1 : 2], [1, .78, 2],
+      [2, .55, 3], [1, .75, twoColumns ? 1 : 2], [1, .45, 1],
+    ]) {
+      await page.locator('.step-card').evaluateAll((cards, { first, fraction }) => {
+        const centers = cards.slice(first - 1, first + 1).map(card => {
+          const rect = card.getBoundingClientRect();
+          return rect.top + rect.height / 2;
+        });
+        const offset = centers[0] + (centers[1] - centers[0]) * fraction - innerHeight / 2;
+        window.scrollBy({ top: offset, behavior: 'instant' });
+      }, { first, fraction });
+      await expect(page.locator('.system-timeline li[data-active="true"] > button')).toHaveText(String(expected).padStart(2, '0'));
+    }
   }
 });
 
