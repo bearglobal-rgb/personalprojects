@@ -27,6 +27,7 @@ const protocols = Array.from(system.querySelectorAll(':scope > ol > li'));
 const phaseLinks = Array.from(document.querySelectorAll('.phase-link'));
 const phases = [0, 3, 5, 6, 8];
 const compactSystem = window.matchMedia('(max-width: 1023px)');
+const twoColumnSystem = window.matchMedia('(min-width: 64rem)');
 const desktopSystem = window.matchMedia('(min-width: 64rem) and (pointer: fine)');
 const systemIntro = document.querySelector('.system-intro');
 const finalCard = protocols.at(-1).querySelector('article');
@@ -104,14 +105,8 @@ function update() {
     const card = item.querySelector('article').getBoundingClientRect();
     const center = card.top + card.height / 2;
     if (index > 0) {
-      const distance = center - previousCenter;
-      let threshold = previousCenter + distance * .5;
-      if (index === 1 && systemIntro.getBoundingClientRect().right <= card.left) {
-        // In two columns, add a small viewport-relative scroll distance,
-        // capped at 3% of the card interval on tall screens.
-        threshold = previousCenter + distance * .74 + Math.min(innerHeight * .0075, distance * .03);
-      }
-      if (activationY <= threshold) break;
+      const fraction = index === 1 && twoColumnSystem.matches ? .79 : .5;
+      if (activationY <= previousCenter + (center - previousCenter) * fraction) break;
       nearest = index;
     }
     previousCenter = center;
