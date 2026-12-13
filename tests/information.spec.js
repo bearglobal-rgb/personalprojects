@@ -4,7 +4,7 @@ const routes = [
   ['contact', 'Contact us'],
   ['terms', 'Terms of Service'],
   ['privacy', 'Privacy Policy'],
-  ['consent-preferences', 'Consent preferences'],
+  ['consent-preferences', 'Consent Preferences'],
 ];
 const preferenceKey = 'swan-academy:consent:v1';
 
@@ -154,44 +154,55 @@ test('contact topics preserve legacy URLs, keyboard selection and form geometry'
   await expect(page.getByLabel('Full name')).toHaveValue('Contact Test');
 });
 
-test('essential-only preference persists, synchronizes tabs and resets only its own record', async ({ page, context }) => {
+test('consent is informational and links to the corresponding privacy disclosure', async ({ page }) => {
   await page.goto('/consent-preferences/');
-  await expect(page.locator('#consent-status')).toContainText('Essential-only browsing is active');
-  for (const input of await page.getByRole('checkbox').all()) {
-    await expect(input).toBeDisabled();
-    await expect(input).not.toBeChecked();
-  }
-  expect(await page.evaluate(() => localStorage.length)).toBe(0);
-  await page.evaluate(() => localStorage.setItem('unrelated', 'keep'));
-  const other = await context.newPage();
-  await other.goto('/consent-preferences/');
-  await page.getByRole('button', { name: 'Save essential-only preference' }).click();
-  await expect(other.locator('#consent-status')).toContainText('preference is saved');
+  await expect(page).toHaveTitle('Consent Preferences · Swan Academy');
+  await expect(page.locator('form, button, input, [role="switch"]')).toHaveCount(0);
+  await expect(page.locator('.consent-category h2')).toHaveText(['Essential', 'Analytics', 'Advertising']);
+  await expect(page.locator('.consent-category-heading span')).toHaveText(['Always active', 'Not in use', 'Not in use']);
+  await page.getByRole('main').getByRole('link', { name: 'Privacy Policy' }).click();
+  const section = page.locator('#browser-preferences');
+  await expect(section.locator('p')).toHaveCount(5);
+  await expect(section).toContainText('You do not need to save a preference or take any action.');
+  await section.getByRole('link', { name: 'Consent Preferences' }).click();
+  await expect(page).toHaveURL(/\/consent-preferences\/$/);
   await page.reload();
-  await expect(page.locator('#consent-status')).toContainText('preference is saved');
-  const record = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), preferenceKey);
-  expect(record).toMatchObject({ version: 1, essential: true, analytics: false, advertising: false });
-  expect(Number.isFinite(Date.parse(record.savedAt))).toBe(true);
-  await page.getByRole('button', { name: 'Reset saved preference' }).click();
-  await expect(other.locator('#consent-status')).toContainText('Essential-only browsing is active');
-  expect(await page.evaluate(key => [localStorage.getItem(key), localStorage.getItem('unrelated')], preferenceKey)).toEqual([null, 'keep']);
-  await other.close();
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
 });
 
-test('invalid or unavailable browser storage never produces a false saved confirmation', async ({ page }) => {
-  await page.goto('/consent-preferences/');
+test('each entry page retires only the old local preference', async ({ page }) => {
+  await page.goto('/');
+  for (const path of ['/', '/apply/', '/status/', '/checkout/', ...routes.map(([route]) => `/${route}/`)]) {
+    await page.evaluate(key => {
+      localStorage.setItem(key, JSON.stringify({
+        version: 1, essential: true, analytics: false, advertising: false, savedAt: new Date().toISOString(),
+      }));
+      localStorage.setItem(key + '-other', 'keep');
+      sessionStorage.setItem(key, 'keep');
+      sessionStorage.setItem('swan:scroll:/', '123');
+    }, preferenceKey);
+    await page.goto(path);
+    expect(await page.evaluate(key => [
+      localStorage.getItem(key), localStorage.getItem(key + '-other'),
+      sessionStorage.getItem(key), sessionStorage.getItem('swan:scroll:/'),
+    ], preferenceKey), path).toEqual([null, 'keep', 'keep', '123']);
+  }
   await page.evaluate(key => localStorage.setItem(key, '{broken'), preferenceKey);
   await page.reload();
-  await expect(page.locator('#consent-status')).toContainText('Essential-only browsing is active');
-  await page.getByRole('button', { name: 'Reset saved preference' }).click();
+  expect(await page.evaluate(key => localStorage.getItem(key), preferenceKey)).toBeNull();
+});
+
+test('blocked storage does not interfere with consent information', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
-    Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked', 'SecurityError'); } });
+    Object.defineProperty(window, 'localStorage', {
+      get() { throw new DOMException('Storage is blocked', 'SecurityError'); },
+    });
   });
-  await page.reload();
-  await expect(page.locator('#consent-status')).toContainText('storage is unavailable');
-  await page.getByRole('button', { name: 'Save essential-only preference' }).click();
-  await expect(page.locator('#consent-status')).toContainText('could not be saved');
-  await expect(page.getByRole('button', { name: 'Reset saved preference' })).toBeDisabled();
+  await page.goto('/consent-preferences/');
+  await expect(page.locator('main')).toContainText('No action is required.');
+  expect(errors).toEqual([]);
 });
 
 test('policy anchors work with the iPhone contained scroller', async ({ browser, baseURL }) => {
@@ -230,8 +241,8 @@ test('contact and consent remain honest and non-submitting without JavaScript', 
     await expect(page).toHaveURL(/\/contact\/$/);
     await expect(page.getByRole('button', { name: 'Send message' })).toBeDisabled();
     await page.goto(`${baseURL}/consent-preferences/`);
-    await expect(page.locator('#consent-status')).toContainText('Enable JavaScript');
-    await expect(page.getByRole('button', { name: 'Save essential-only preference' })).toBeDisabled();
+    await expect(page.locator('main')).toContainText('No action is required.');
+    await expect(page.locator('form, button, input')).toHaveCount(0);
     await expect(page.locator('.brand-monogram')).toHaveCSS('mask-image', /data:image\/svg/);
     expect(posts).toEqual([]);
   } finally { await context.close(); }

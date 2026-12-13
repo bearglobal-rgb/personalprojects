@@ -1,3 +1,5 @@
+import './consent-preferences.js';
+
 const viewport = document.querySelector('.page-viewport');
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
   || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
