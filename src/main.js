@@ -27,6 +27,9 @@ const protocols = Array.from(system.querySelectorAll(':scope > ol > li'));
 const phaseLinks = Array.from(document.querySelectorAll('.phase-link'));
 const phases = [0, 3, 5, 6, 8];
 const compactSystem = window.matchMedia('(max-width: 1023px)');
+const desktopSystem = window.matchMedia('(min-width: 64rem) and (pointer: fine)');
+const systemIntro = document.querySelector('.system-intro');
+const finalCard = protocols.at(-1).querySelector('article');
 const phaseLabels = protocols.map(item => item.querySelector('.step-phase-label'));
 let activeIndex = null;
 let activePhase = null;
@@ -50,6 +53,31 @@ function setActive(index, phase = phases.findLastIndex(start => index >= start))
     else link.removeAttribute('aria-current');
   });
 }
+
+// Keep the native sticky column in place until the final card reaches
+// the viewport center. The highlight itself still changes halfway to it.
+function measureSystemEnd() {
+  const grid = system.parentElement;
+  if (!desktopSystem.matches) {
+    grid.style.removeProperty('--system-extension');
+    return;
+  }
+  const stickyBottom = parseFloat(getComputedStyle(systemIntro).top) + systemIntro.getBoundingClientRect().height;
+  const last = finalCard.getBoundingClientRect();
+  const remaining = system.getBoundingClientRect().bottom - (last.top + last.height / 2);
+  const extension = Math.max(0, stickyBottom - (innerHeight / 2 + remaining));
+  grid.style.setProperty('--system-extension', `${extension}px`);
+}
+
+const systemSize = new ResizeObserver(measureSystemEnd);
+systemSize.observe(systemIntro);
+systemSize.observe(finalCard);
+window.addEventListener('resize', measureSystemEnd);
+desktopSystem.addEventListener('change', () => {
+  measureSystemEnd();
+  scheduleUpdate();
+});
+measureSystemEnd();
 
 function updateOrigin(inset, activationY) {
   const rect = origin.getBoundingClientRect();
@@ -77,7 +105,8 @@ function update() {
     const center = card.top + card.height / 2;
     if (index > 0) {
       // Give the opening card a little more reading room in the two-column layout.
-      const fraction = index === 1 && !compactSystem.matches ? .7 : .5;
+      const opening = index === 1 && !compactSystem.matches;
+      const fraction = opening ? (desktopSystem.matches ? .74 : .7) : .5;
       if (activationY <= previousCenter + (center - previousCenter) * fraction) break;
       nearest = index;
     }

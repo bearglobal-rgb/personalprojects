@@ -319,6 +319,16 @@ html.contained-scroll, .contained-scroll body { height: 100%; overflow: hidden; 
   inset: -14px -4px;
 }
 .step-phase-label:focus-visible { outline: 1px solid var(--color-ink); outline-offset: 4px; }
+/* Preserve the previous phrases' inline measures so the shorter copy
+   keeps the same number of lines without fixing the cards' heights. */
+.curriculum-ending, .immersion-ending { display: inline-block; }
+.curriculum-ending { min-inline-size: min(100%, 8.833em); }
+.immersion-ending { min-inline-size: min(100%, 9.444em); }
+
+/* Extend the sticky grid row, using up to half of the existing 8rem
+   section padding before adding any space below the timeline. */
+.system-grid { margin-bottom: max(-4rem, calc(-1 * var(--system-extension, 0px))); }
+.system-timeline { margin-bottom: var(--system-extension, 0px); }
 .system-timeline > ol > li { scroll-margin-top: 8rem; }
 .origin-rail [data-progress] { height: 100%; transform: scaleY(0); will-change: transform; }
 .system-timeline .step-card {

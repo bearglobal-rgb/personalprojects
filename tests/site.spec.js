@@ -48,6 +48,10 @@ test('compares the two approaches by topic in the failure section', async ({ pag
   for (const card of await cards.all()) {
     await expect(card.locator('li strong')).toHaveText(['Instruction', 'Environment', 'Curriculum', 'Practice']);
   }
+  await expect(cards.last().locator('li p').nth(2)).toHaveText('Learn through content you genuinely enjoy or value.');
+  await expect(page.locator('#protocol-03 article p')).toHaveText(
+    'Fill commutes, cooking, cleaning, and other everyday activities with English-language YouTube content you enjoy or value.'
+  );
   const topics = await cards.evaluateAll(elements => elements.map(card =>
     [...card.querySelectorAll('li strong')].map(title => title.getBoundingClientRect().top)
   ));
@@ -347,7 +351,8 @@ test('System numbers and cards light up in both scroll directions without a line
 test('only the desktop opening step keeps its highlight past the midpoint', async ({ page }) => {
   const desktop = page.viewportSize().width >= 1024;
   for (const [first, fraction, expected] of [
-    [1, .55, desktop ? 1 : 2], [1, .75, 2], [2, .55, 3], [1, .45, 1],
+    [1, .55, desktop ? 1 : 2], [1, .72, desktop ? 1 : 2], [1, .75, 2],
+    [2, .55, 3], [1, .72, desktop ? 1 : 2], [1, .45, 1],
   ]) {
     await page.locator('.step-card').evaluateAll((cards, { first, fraction }) => {
       const centers = cards.slice(first - 1, first + 1).map(card => {
@@ -358,6 +363,35 @@ test('only the desktop opening step keeps its highlight past the midpoint', asyn
       window.scrollBy({ top: offset, behavior: 'instant' });
     }, { first, fraction });
     await expect(page.locator('.system-timeline li[data-active="true"] > button')).toHaveText(String(expected).padStart(2, '0'));
+  }
+});
+
+test('desktop System stays pinned through the final highlight in both directions', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Desktop sticky column');
+  for (const [width, height] of [[1440, 900], [1024, 720], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    const positions = await page.evaluate(async () => {
+      const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+      await frame();
+      const intro = document.querySelector('.system-intro');
+      const centers = [...document.querySelectorAll('.step-card')].slice(-2).map(card => {
+        const box = card.getBoundingClientRect();
+        return scrollY + box.top + box.height / 2 - innerHeight / 2;
+      });
+      const change = (centers[0] + centers[1]) / 2;
+      const samples = [];
+      for (const y of [change - 2, change + 2, centers[1] - 2, centers[1] + 32, centers[1] - 2, change - 2]) {
+        scrollTo({ top: y, behavior: 'instant' });
+        await frame();
+        await frame();
+        samples.push([document.querySelector('.system-timeline li[data-active="true"]').id, intro.getBoundingClientRect().top]);
+      }
+      return samples;
+    });
+    expect(positions.map(([id]) => id)).toEqual(['09', '10', '10', '10', '10', '09'].map(step => 'protocol-' + step));
+    for (const [i, [, top]] of positions.entries()) {
+      expect(Math.abs(top - (i === 3 ? 96 : 128))).toBeLessThan(1);
+    }
   }
 });
 
