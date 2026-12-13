@@ -105,7 +105,7 @@ function update() {
     const card = item.querySelector('article').getBoundingClientRect();
     const center = card.top + card.height / 2;
     if (index > 0) {
-      const fraction = index === 1 && twoColumnSystem.matches ? .84 : .5;
+      const fraction = index === 1 && twoColumnSystem.matches ? 1 : .5;
       if (activationY <= previousCenter + (center - previousCenter) * fraction) break;
       nearest = index;
     }

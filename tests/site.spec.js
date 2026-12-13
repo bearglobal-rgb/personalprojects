@@ -353,8 +353,8 @@ test('only the two-column opening step gets extra reading distance', async ({ pa
     await page.setViewportSize({ width, height });
     const twoColumns = width >= 1024;
     for (const [first, fraction, expected] of [
-      [1, .51, twoColumns ? 1 : 2], [1, .83, twoColumns ? 1 : 2], [1, .85, 2],
-      [2, .51, 3], [1, .83, twoColumns ? 1 : 2], [1, .49, 1],
+      [1, .51, twoColumns ? 1 : 2], [1, .99, twoColumns ? 1 : 2], [1, 1.01, 2],
+      [2, .51, 3], [1, .99, twoColumns ? 1 : 2], [1, .49, 1],
     ]) {
       await page.locator('.step-card').evaluateAll((cards, { first, fraction }) => {
         const centers = cards.slice(first - 1, first + 1).map(card => {
