@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 const routes = [
   ['contact', 'Contact us'],
   ['terms', 'Terms of Service'],
-  ['privacy', 'Privacy'],
+  ['privacy', 'Privacy Policy'],
   ['consent-preferences', 'Consent preferences'],
 ];
 const preferenceKey = 'swan-academy:consent:v1';
@@ -203,7 +203,11 @@ test('policy anchors work with the iPhone contained scroller', async ({ browser,
     const page = await context.newPage();
     await page.goto(`${baseURL}/privacy/`);
     await expect(page.locator('html')).toHaveClass(/contained-scroll/);
-    await page.getByRole('link', { name: 'Your privacy requests', exact: true }).click();
+    const toggle = page.getByRole('button', { name: 'On this page' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.tap();
+    await page.getByRole('link', { name: 'Your privacy rights', exact: true }).tap();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('#requests-heading')).toBeInViewport();
     await expect.poll(() => page.locator('#requests-heading').evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThan(100);
     expect(await page.evaluate(() => scrollY)).toBe(0);
