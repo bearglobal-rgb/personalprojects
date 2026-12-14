@@ -40,6 +40,20 @@
   summary::-webkit-details-marker { display: none; }
 }
 
+/* A soft 3px ring outside the rectangular field. Keep a system outline
+   for high-contrast modes that suppress shadows. */
+:where(input:not([type]), input[type="text"], input[type="email"], input[type="tel"],
+  input[type="url"], input[type="search"], input[type="password"], input[type="number"],
+  textarea, select, button[role="combobox"]):focus {
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  box-shadow: 0 0 1px 3px color-mix(in srgb, var(--color-ink) 40%, transparent);
+  @media (forced-colors: active) {
+    outline-color: Highlight;
+    box-shadow: none;
+  }
+}
+
 .skip-link {
   position: fixed;
   top: 1rem;
